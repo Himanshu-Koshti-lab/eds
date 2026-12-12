@@ -28,7 +28,7 @@ import dev.eds.web.HttpProblem;
  * and sends only the ciphertext. {@link #open} decrypts it and burns the nonce, so a captured request cannot be
  * replayed.
  *
- * EDS is one instance (H2), so the key pair and the nonces live in memory: a restart makes a new key, and a sign-in
+ * EDS runs as one instance (one replica), so the key pair and the nonces live in memory: a restart makes a new key, and a sign-in
  * page open across the restart simply asks for a new challenge.
  */
 @Service

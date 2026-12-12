@@ -28,9 +28,7 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain api(HttpSecurity http, SessionStore sessions) throws Exception {
 		http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			// The H2 console (dev only, EDS_H2_CONSOLE) has its own login and posts forms without our CSRF header.
-			.csrf(c -> c.spa().ignoringRequestMatchers("/h2-console/**"))
-			.headers(h -> h.frameOptions(f -> f.sameOrigin()))
+			.csrf(c -> c.spa())
 			.formLogin(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
