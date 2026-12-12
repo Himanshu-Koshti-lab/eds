@@ -7,11 +7,28 @@ with `kubectl kustomize deploy/overlays/dev`.
 | Object | What it is |
 |---|---|
 | Deployment / Service `eds` | the app, one replica, port 8097 |
-| Deployment / Service `eds-pgaas-agent` | [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/tree/main/agent): receives the database credentials from PGaas and writes the Secret `eds-db` |
+| Sidecar in the `eds` pod + Service `eds-pgaas-agent` | [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/tree/main/agent): receives the database credentials from PGaas and writes the Secret `eds-db` |
 | Secret `eds-db` | `SPRING_DATASOURCE_*` (and `PG*`, `DATABASE_URL`), written by pgaas-agent; EDS reads it with `envFrom` |
 | Secret `eds-pgaas-token` | the app token a PGaas admin issued (`make pgaas-token`) |
 | Secret `eds-logins-…` | the first admin and viewer passwords (dev overlay, dev-only values) |
 | `namespace.yaml` | the shared product-dev namespace, network policies and quota: kept identical in every product repo |
+
+## pgaas-agent as a sidecar
+
+pgaas-agent runs **in EDS's pod**, as a native sidecar (an init container with `restartPolicy: Always`), not as a
+Deployment of its own. It starts first; on the very first start EDS waits for the Secret `eds-db` that the agent
+writes once PGaas delivers. Every EDS pod has its own agent; any of them can receive the delivery, and the
+credentials stay the same when an agent asks again.
+
+- **Only the agent has a Kubernetes token.** The pod runs as the ServiceAccount `eds-pgaas-agent` with
+  `automountServiceAccountToken: false`; the projected volume `agent-sa` (token, CA, namespace) is mounted into the
+  agent container alone.
+- **The registry address did not change.** The Service `eds-pgaas-agent` selects the EDS pods and forwards its port
+  8080 to the sidecar's port 9080 (not 8080: the agent shares the pod's network with the app), so
+  `http://eds-pgaas-agent.product-dev.svc.cluster.local:8080` still works.
+- **The Service also routes to pods that are not Ready yet** (`publishNotReadyAddresses`). A pod is Ready only when
+  the app is, and the app needs the Secret first: without this a first install could never receive the delivery.
+- Logs: `kubectl -n product-dev logs deploy/eds -c pgaas-agent`.
 
 ## Database from PGaas
 
