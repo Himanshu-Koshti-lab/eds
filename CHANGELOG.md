@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-12
+
+First major release: card swipe validation from Kafka, the stats UI, and sign-in.
 
 - Sign-in, same design as PGaas: logins in H2 with bcrypt hashes, two roles (**admin**: everything; **viewer**:
   read-only), sessions in the database (hashed tokens, idle and absolute timeouts), passwords sent only encrypted
