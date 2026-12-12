@@ -83,7 +83,7 @@ pgaas-token:
 	  test -n "$$token" || { echo "no token given"; exit 1; }; \
 	  kubectl -n $(NS) create secret generic eds-pgaas-token --from-literal=PGAAS_TOKEN="$$token" \
 	    --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "secret/eds-pgaas-token saved"
-	@kubectl -n $(NS) rollout restart deploy/eds-pgaas-agent >/dev/null 2>&1 || true
+	@kubectl -n $(NS) rollout restart deploy/eds >/dev/null 2>&1 || true
 
 check-token:
 	@kubectl -n $(NS) get secret eds-pgaas-token >/dev/null 2>&1 || \
@@ -94,16 +94,17 @@ deploy: kafka-ready kind-load check-token
 	@existed=$$(kubectl -n $(NS) get deploy/eds -o name 2>/dev/null); \
 	  kubectl apply -k $(OVERLAY) && \
 	  if [ -n "$$existed" ]; then kubectl -n $(NS) rollout restart deploy/eds; fi
-	kubectl -n $(NS) rollout status deploy/eds-pgaas-agent --timeout=120s
-	@# EDS waits for the Secret eds-db, which pgaas-agent writes once PGaas sends the credentials.
+	@# pgaas-agent used to be a Deployment of its own; it is a sidecar in EDS's pod now, so the old one goes.
+	@kubectl -n $(NS) delete deploy/eds-pgaas-agent --ignore-not-found >/dev/null
+	@# EDS waits for the Secret eds-db, which its pgaas-agent sidecar writes once PGaas sends the credentials.
 	kubectl -n $(NS) rollout status deploy/eds --timeout=300s || \
-	  { echo "Still waiting for the database: kubectl -n $(NS) logs deploy/eds-pgaas-agent"; exit 1; }
+	  { echo "Still waiting for the database: kubectl -n $(NS) logs deploy/eds -c pgaas-agent"; exit 1; }
 	@echo "Now: make port-forward  ->  http://localhost:$(LOCAL_PORT)"
 
 status:
 	kubectl -n $(NS) get pods,svc -o wide
 	@db=$$(kubectl -n $(NS) get secret eds-db -o jsonpath='{.data.PGDATABASE}' 2>/dev/null | base64 -d); \
-	  echo "database: $${db:-not delivered yet (kubectl -n $(NS) logs deploy/eds-pgaas-agent)}"
+	  echo "database: $${db:-not delivered yet (kubectl -n $(NS) logs deploy/eds -c pgaas-agent)}"
 
 port-forward:
 	kubectl -n $(NS) port-forward svc/eds $(LOCAL_PORT):8097
