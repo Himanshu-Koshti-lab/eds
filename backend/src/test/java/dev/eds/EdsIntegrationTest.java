@@ -15,13 +15,14 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import dev.eds.card.TestCards;
 import dev.eds.generator.Scenario;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Events through a real single-broker Kafka (Docker) into H2 (in memory), read back over the HTTP API. */
+/** Events through a real single-broker Kafka into PostgreSQL (both in Docker), read back over the HTTP API. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class EdsIntegrationTest {
@@ -29,13 +30,19 @@ class EdsIntegrationTest {
 	@Container
 	static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.0");
 
+	/** The same PostgreSQL major version PGaas runs (CloudNativePG, 17); Flyway builds the schema. */
+	@Container
+	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
 	static final String ADMIN_PASSWORD = "admin-test-password";
 	static final String VIEWER_PASSWORD = "viewer-test-password";
 
 	@DynamicPropertySource
 	static void props(DynamicPropertyRegistry r) {
 		r.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
-		r.add("spring.datasource.url", () -> "jdbc:h2:mem:eds-test;DB_CLOSE_DELAY=-1");
+		r.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+		r.add("spring.datasource.username", POSTGRES::getUsername);
+		r.add("spring.datasource.password", POSTGRES::getPassword);
 		r.add("eds.topic.replication-factor", () -> "1");
 		r.add("eds.generator.enabled", () -> "true");
 		r.add("eds.auth.admin-password", () -> ADMIN_PASSWORD);

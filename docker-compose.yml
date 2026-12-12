@@ -1,21 +1,24 @@
-# EDS in Docker, reading the shared local Kafka started from the Hawkeye repo (`make kafka`).
-# It joins that compose project's network (hawkeye_default) and reaches the brokers by their internal names.
+# EDS in Docker, built from the Dockerfile, with the shared local Kafka (`make kafka`) and EDS's PGaas database:
+#   make up      → http://localhost:8097 (gets the database settings from PGaas, then starts)
+#   make down    stop, and stop the port-forward to PGaas
 #
-#   make kafka && docker compose up -d --build    # EDS on http://localhost:8097
-
+# The database settings come from the shell (scripts/pgaas-db.sh exports them); they are not stored in a file.
+# The host network lets the container reach PGaas's PostgreSQL at localhost:15432 (a kubectl port-forward) and
+# Kafka at localhost:19092, :29092, :39092.
 services:
   eds:
     build: .
     image: eds:local
-    ports: ["8097:8097"]
+    network_mode: host        # serves on localhost:8097
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      - SPRING_DATASOURCE_URL
+      - SPRING_DATASOURCE_USERNAME
+      - SPRING_DATASOURCE_PASSWORD
       # Local development stack: the test generator and one-click dev logins are on.
-      EDS_DEV_GENERATOR: "true"
-      EDS_DEV_LOGIN: "true"
-      EDS_ADMIN_PASSWORD: admin-dev-password
-      EDS_VIEWER_PASSWORD: viewer-dev-password
-    volumes: [eds-data:/data]
+      - EDS_DEV_GENERATOR=true
+      - EDS_DEV_LOGIN=true
+      - EDS_ADMIN_PASSWORD=admin-dev-password
+      - EDS_VIEWER_PASSWORD=viewer-dev-password
     # The image sizes the heap from this limit (MaxRAMPercentage=60 → ~300 MiB).
     mem_limit: 512m
     healthcheck:
@@ -25,12 +28,3 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
-    networks: [kafka]
-
-volumes:
-  eds-data:
-
-networks:
-  kafka:
-    name: hawkeye_default
-    external: true

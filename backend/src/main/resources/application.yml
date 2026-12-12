@@ -5,20 +5,19 @@ server:
 spring:
   application:
     name: eds
+  # PostgreSQL from PGaas. The connection comes from SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD: in kind from the
+  # Secret eds-db (written by pgaas-agent), locally from scripts/pgaas-db.sh (`make backend` sources it).
   datasource:
-    # H2 in a file, so the stats survive a restart. EDS_DB_URL=jdbc:h2:mem:eds keeps everything in memory.
-    url: ${EDS_DB_URL:jdbc:h2:file:${user.home}/.eds/eds}
-    username: ${EDS_DB_USER:sa}
-    password: ${EDS_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${EDS_DB_POOL_MAX:10}
   jpa:
     open-in-view: false
     hibernate:
-      # Fine for H2 while the schema settles; use migrations (Flyway) before a real database.
-      ddl-auto: update
-  h2:
-    console:
-      enabled: ${EDS_H2_CONSOLE:false}
-      path: /h2-console
+      # The schema is Flyway's (src/main/resources/db/migration); Hibernate only checks the entities match it.
+      ddl-auto: validate
+  flyway:
+    # Flyway's own history table, named for the app.
+    table: eds_schema_history
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:29092,localhost:39092}
     consumer:

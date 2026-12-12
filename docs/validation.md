@@ -33,5 +33,4 @@ Notes:
 
 An empty database is seeded with 12 made-up test cards (Luhn-valid numbers, not real accounts), see
 `backend/src/main/java/dev/eds/card/TestCards.java`: 7 usable, 1 expired, and one each `INACTIVE`, `BLOCKED`,
-`LOST_STOLEN`, `CLOSED`. The test generator uses the same cards. `make reset-db` deletes the database; the cards are
-seeded again on the next start.
+`LOST_STOLEN`, `CLOSED`. The test generator uses the same cards. They are seeded only into an empty `card` table.

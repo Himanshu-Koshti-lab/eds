@@ -7,7 +7,7 @@ Kafka topic card-swipes ──► SwipeListener (1 thread per partition, group "
                             SwipeProcessor ──► EventParser (JSON → SwipeEvent, or why it is malformed)
                                  │         ──► SwipeValidator (the rules in validation.md; looks up cards)
                                  ▼
-                         H2: swipe, card tables ◄── StatsService / SwipeService / CardService ◄── REST /api ◄── React UI
+                         PostgreSQL (PGaas): swipe, card tables ◄── StatsService / SwipeService / CardService ◄── REST /api ◄── React UI
                                                                                                      ▲
                        GeneratorService (dev) ──► KafkaTemplate ──► card-swipes                      │
                        ConsumerService ──► Kafka Admin (lag), listener registry (pause/resume) ──────┘
@@ -20,7 +20,7 @@ Kafka topic card-swipes ──► SwipeListener (1 thread per partition, group "
   records by a hash of the card number, so one card's swipes stay on one partition, in order.
 - **Stats are computed from the swipe table** (grouped counts), not kept as counters, so they are always consistent with
   the rows and can be cut by any time window. `processed_minute` (minutes since the epoch) makes the timeline a
-  plain `GROUP BY` that works the same on H2 and Postgres.
+  plain `GROUP BY` without database-specific date functions.
 
 ## Data model
 
@@ -52,7 +52,9 @@ Kafka topic card-swipes ──► SwipeListener (1 thread per partition, group "
 
 `login_session`: token_hash (SHA-256 of the cookie's token), username, created_at, last_seen.
 
-## Moving off H2
+## Database
 
-Set `EDS_DB_URL` / `EDS_DB_USER` / `EDS_DB_PASSWORD`, add the Postgres driver, and replace `ddl-auto: update` with
-Flyway migrations. Nothing in the queries is H2-specific.
+PostgreSQL from PGaas (`eds-dev-host-request-db`). Flyway owns the schema (`backend/src/main/resources/db/migration`,
+history in `eds_schema_history`); Hibernate only validates that the entities match it (`ddl-auto: validate`). A
+change to the tables is a new `V<n>__<what>.sql`, never an edit of an applied one. Up to 1.0.0 EDS used H2; nothing
+was copied over.

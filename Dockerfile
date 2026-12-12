@@ -18,11 +18,10 @@ RUN ./mvnw -q -B -DskipTests package && cp target/*.jar /app.jar
 
 # ---- 3. runtime ----
 FROM eclipse-temurin:25-jre
-RUN useradd --system --uid 10001 app && mkdir -p /data && chown 10001 /data
+RUN useradd --system --uid 10001 app
 USER 10001
 COPY --from=api /app.jar /app/app.jar
 EXPOSE 8097
-# The H2 database lives in /data (mount a volume to keep the stats).
-ENV EDS_DB_URL=jdbc:h2:file:/data/eds
+# The database is PostgreSQL from PGaas: SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD come from the environment.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

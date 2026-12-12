@@ -1,6 +1,6 @@
 # Sign-in and roles
 
-EDS has its own logins, kept in its database (H2 for now), with the same design as PGaas.
+EDS has its own logins, kept in its PostgreSQL database, with the same design as PGaas.
 
 ![Sign-in](screenshots/login.png)
 
@@ -48,5 +48,3 @@ others can reach EDS.
 - **CSRF**: double-submit cookie (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header) on every change.
 - **Public without sign-in**: the UI's static files (no data), `/api/auth/{csrf,challenge,login,logout,dev-accounts}`
   and `/actuator/health`. Other actuator endpoints need an admin.
-- **H2 console** (`EDS_H2_CONSOLE=true`, `make backend` only) has its own JDBC login and is outside this scheme; keep
-  it off anywhere but your laptop.

@@ -2,7 +2,7 @@
 
 EDS consumes card swipe events from Kafka and validates each one: does the card exist, is it active, not expired,
 is the amount valid and under the card's limit. It saves the result of every swipe (approved, or rejected with a
-reason) in a database (H2 for now), and shows how many swipes there were, how many were rejected and why, in a
+reason) in PostgreSQL, a database it gets from [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas), and shows how many swipes there were, how many were rejected and why, in a
 React UI.
 
 ![Dashboard](docs/screenshots/dashboard.png)
@@ -18,16 +18,28 @@ React UI.
 - **Sign-in** with two roles, **admin** and **viewer** (read-only), and a one-click dev login: see
   [docs/security.md](docs/security.md).
 
-Stack: Spring Boot 4.2 (Java 25, Spring Kafka, Spring Data JPA, H2) + React 19 / Vite 8 / TypeScript, the same
+Stack: Spring Boot 4.2 (Java 25, Spring Kafka, Spring Data JPA, Flyway, PostgreSQL) + React 19 / Vite 8 / TypeScript, the same
 design system as Hawkeye.
 
 ## Run it
 
-Needs Java 25, Node 24 and Docker. EDS uses the local 3-broker Kafka from the Hawkeye repo (`HAWKEYE_DIR`, default `../hawkeye`)
-(localhost:19092, :29092, :39092), so Hawkeye can show the `card-swipes` topic and the `eds` group too.
+Needs Java 25, Node 24, Docker, and the local kind cluster with PGaas. EDS uses the local 3-broker Kafka from the
+Hawkeye repo (`HAWKEYE_DIR`, default `../hawkeye`; localhost:19092, :29092, :39092), so Hawkeye can show the
+`card-swipes` topic and the `eds` group too.
+
+The database comes from PGaas, through the registry entry `eds/dev`. Once, a PGaas admin issues an app token
+(PGaas → Registry → eds/dev), and you deploy EDS to kind, which gets the database:
 
 ```sh
-make kafka       # start the shared local Kafka (Hawkeye's docker compose)
+make kafka          # start the shared local Kafka (Hawkeye's docker compose)
+make pgaas-token    # paste the app token (not echoed)
+make deploy         # EDS + pgaas-agent in product-dev; `make port-forward` → http://localhost:8197
+```
+
+Then, for development on your machine against the same database (`scripts/pgaas-db.sh` reads the Secret `eds-db`
+and port-forwards PGaas's PostgreSQL to localhost:15432):
+
+```sh
 make backend     # API on :8097, test generator on
 make frontend    # UI on http://localhost:5175
 ```
@@ -35,9 +47,9 @@ make frontend    # UI on http://localhost:5175
 Sign in with one of the dev logins on the sign-in page (`admin` / `admin-dev-password`, `viewer` /
 `viewer-dev-password`), then **Test generator → Start**, and watch the dashboard.
 
-Or as one jar (`make build && EDS_ADMIN_PASSWORD=... make run`, http://localhost:8097; the first start needs
-`EDS_ADMIN_PASSWORD` to create the admin), or in Docker (`make kafka && make up`).
-`make test` runs the backend tests (one starts its own Kafka in Docker) and the UI type check and lint.
+Or as one jar (`make build && make run`, http://localhost:8097), or in Docker (`make up` / `make down`), both on the
+same PGaas database. `make test` runs the backend tests (one starts its own Kafka and PostgreSQL in Docker) and the
+UI type check and lint. Deployment details: [docs/deployment.md](docs/deployment.md).
 
 ## Event format
 
@@ -65,6 +77,7 @@ JSON, one event per Kafka record, on the topic `card-swipes`:
 - [Validation rules and rejection reasons](docs/validation.md)
 - [Sign-in and roles](docs/security.md)
 - [Architecture and data model](docs/architecture.md)
+- [Deployment to kind and the PGaas database](docs/deployment.md)
 - [Configuration](docs/configuration.md)
 - [HTTP API](docs/api.md)
 - [Changelog](CHANGELOG.md)
