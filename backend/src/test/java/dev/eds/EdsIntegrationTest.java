@@ -1,0 +1,114 @@
+package dev.eds;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
+
+import dev.eds.card.TestCards;
+import dev.eds.generator.Scenario;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Events through a real single-broker Kafka (Docker) into H2 (in memory), read back over the HTTP API. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Testcontainers
+class EdsIntegrationTest {
+
+	@Container
+	static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.0");
+
+	@DynamicPropertySource
+	static void props(DynamicPropertyRegistry r) {
+		r.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+		r.add("spring.datasource.url", () -> "jdbc:h2:mem:eds-test;DB_CLOSE_DELAY=-1");
+		r.add("eds.topic.replication-factor", () -> "1");
+		r.add("eds.generator.enabled", () -> "true");
+	}
+
+	@LocalServerPort
+	int port;
+
+	@Autowired
+	JsonMapper json;
+
+	@Autowired
+	KafkaTemplate<String, String> kafka;
+
+	private final HttpClient http = HttpClient.newHttpClient();
+
+	private JsonNode get(String path) throws Exception {
+		var res = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(),
+				HttpResponse.BodyHandlers.ofString());
+		assertThat(res.statusCode()).as(path + " → " + res.body()).isEqualTo(200);
+		return json.readTree(res.body());
+	}
+
+	private int post(String path) throws Exception {
+		return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+			.POST(HttpRequest.BodyPublishers.noBody())
+			.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+	}
+
+	@Test
+	void validatesEventsAndCountsReasons() throws Exception {
+		assertThat(get("/api/cards").size()).isEqualTo(TestCards.ALL.size());
+
+		var card = TestCards.ALL.getFirst();
+		String good = """
+				{"eventId":"it-1","cardNumber":"%s","expiry":"%s","amount":100,"currency":"INR","merchant":"Shop"}"""
+			.formatted(card.number(), card.printedExpiry());
+		kafka.send("card-swipes", "k1", good);
+		kafka.send("card-swipes", "k1", good); // same eventId again
+		kafka.send("card-swipes", "k2", "{broken");
+		// Every kind of rejection through the generator.
+		for (Scenario s : Scenario.values()) {
+			if (s != Scenario.VALID && s != Scenario.DUPLICATE_EVENT) {
+				assertThat(post("/api/dev/generator/send?scenario=" + s)).isEqualTo(200);
+			}
+		}
+
+		await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(get("/api/stats?minutes=0").get("total").asLong()).isEqualTo(14));
+		JsonNode stats = get("/api/stats?minutes=0");
+		assertThat(stats.get("approved").asLong()).isEqualTo(1);
+		assertThat(stats.get("rejected").asLong()).isEqualTo(13);
+		var reasons = new java.util.HashMap<String, Long>();
+		stats.get("reasons").forEach(r -> reasons.put(r.get("reason").asString(), r.get("count").asLong()));
+		assertThat(reasons).containsEntry("MALFORMED_EVENT", 2L)
+			.containsEntry("DUPLICATE_EVENT", 1L)
+			.containsEntry("CARD_BLOCKED", 1L)
+			.containsEntry("CARD_EXPIRED", 1L)
+			.containsEntry("LIMIT_EXCEEDED", 1L)
+			.hasSize(12);
+
+		JsonNode rejected = get("/api/swipes?outcome=REJECTED&reason=DUPLICATE_EVENT");
+		assertThat(rejected.size()).isEqualTo(1);
+		assertThat(rejected.get(0).get("eventId").asString()).isEqualTo("it-1");
+		// No full card number anywhere in the API.
+		assertThat(get("/api/swipes?limit=500").toString()).doesNotContain(card.number());
+
+		JsonNode timeline = get("/api/stats/timeline?minutes=60");
+		long sum = 0;
+		for (JsonNode b : timeline.get("buckets")) {
+			sum += b.get("approved").asLong() + b.get("rejected").asLong();
+		}
+		assertThat(sum).isEqualTo(14);
+
+		await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(get("/api/consumer").get("lag").asLong()).isZero());
+	}
+}

@@ -1,0 +1,66 @@
+server:
+  port: ${PORT:8097}
+  shutdown: graceful
+
+spring:
+  application:
+    name: eds
+  datasource:
+    # H2 in a file, so the stats survive a restart. EDS_DB_URL=jdbc:h2:mem:eds keeps everything in memory.
+    url: ${EDS_DB_URL:jdbc:h2:file:${user.home}/.eds/eds}
+    username: ${EDS_DB_USER:sa}
+    password: ${EDS_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Fine for H2 while the schema settles; use migrations (Flyway) before a real database.
+      ddl-auto: update
+  h2:
+    console:
+      enabled: ${EDS_H2_CONSOLE:false}
+      path: /h2-console
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:29092,localhost:39092}
+    consumer:
+      group-id: ${EDS_GROUP_ID:eds}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Raw strings: EDS parses the JSON itself, so a broken event is recorded as MALFORMED_EVENT instead of failing.
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 200
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    listener:
+      # One consumer thread per partition of the topic (3 by default).
+      concurrency: ${EDS_CONCURRENCY:3}
+      missing-topics-fatal: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+eds:
+  # The topic EDS reads card swipe events from. Created at start-up if missing (auto-create is off on the local cluster).
+  topic:
+    name: ${EDS_TOPIC:card-swipes}
+    partitions: ${EDS_TOPIC_PARTITIONS:3}
+    replication-factor: ${EDS_TOPIC_REPLICATION:3}
+  # Seed test cards into an empty database (the generator uses the same cards).
+  seed-cards: ${EDS_SEED_CARDS:true}
+  # Test generator (Generator screen): writes random swipe events, valid and invalid, to the topic.
+  # It writes real records, so it is off unless asked for: `make backend` and docker compose switch it on.
+  generator:
+    enabled: ${EDS_DEV_GENERATOR:false}
+    max-rate: 500
+
+logging:
+  level:
+    org.apache.kafka: WARN

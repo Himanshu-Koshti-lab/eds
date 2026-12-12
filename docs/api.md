@@ -1,0 +1,27 @@
+# HTTP API
+
+Errors are `{"message": "..."}` with a fitting status.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/stats?minutes=60` | totals, approved, rejected, rejection rate, approved amount by currency, rejections by reason, cards; `minutes=0` = everything |
+| GET | `/api/stats/timeline?minutes=60` | approved / rejected per bucket (bucket size picked for at most 120 bars) |
+| DELETE | `/api/stats` | delete all swipe history (cards stay; Kafka untouched) |
+| GET | `/api/reasons` | every rejection reason with a label and description |
+| GET | `/api/swipes?outcome=&reason=&cardId=&last4=&before=&limit=100` | swipes, newest first; `before` = an id, to page back |
+| GET | `/api/cards` | cards with approved / rejected counts and last swipe |
+| POST | `/api/cards` | `{cardNumber, holder, expiry: "08/29" or "2029-08", txnLimit, status}` |
+| PATCH | `/api/cards/{id}` | `{status?, txnLimit?}` |
+| GET | `/api/consumer` | topic, group, state (RUNNING / PAUSED / STOPPED), lag per partition, processed since start |
+| POST | `/api/consumer/pause`, `/api/consumer/resume` | |
+| GET | `/api/dev/generator` | generator status |
+| POST | `/api/dev/generator/start` | `{rate, invalidPercent}` |
+| POST | `/api/dev/generator/stop` | |
+| POST | `/api/dev/generator/send?scenario=CARD_BLOCKED&count=1` | `VALID` or any rejection reason |
+| GET | `/actuator/health` | liveness / readiness |
+
+Example:
+
+```sh
+curl -s localhost:8097/api/stats?minutes=15 | jq '{total, rejected, rejectionRate, reasons: [.reasons[] | {reason, count}]}'
+```
