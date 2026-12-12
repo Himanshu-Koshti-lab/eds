@@ -14,13 +14,17 @@ kafka:
 DEV_MAVEN_OPTS ?= -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
 DEV_JVM_ARGS ?= -Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
 
+## Development logins, shown on the sign-in page for one-click sign-in (EDS_DEV_LOGIN). Created on first start.
+DEV_LOGINS ?= EDS_DEV_LOGIN=true EDS_ADMIN_PASSWORD=admin-dev-password EDS_VIEWER_PASSWORD=viewer-dev-password
+
 backend:
-	cd backend && MAVEN_OPTS="$(DEV_MAVEN_OPTS)" EDS_DEV_GENERATOR=true EDS_H2_CONSOLE=true ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
+	cd backend && MAVEN_OPTS="$(DEV_MAVEN_OPTS)" EDS_DEV_GENERATOR=true EDS_H2_CONSOLE=true $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
 
 frontend:
 	cd frontend && npm install && npm run dev
 
-## Single jar with the UI bundled in (generator off; EDS_DEV_GENERATOR=true to switch it on): open http://localhost:8097
+## Single jar with the UI bundled in (generator and dev login off): open http://localhost:8097.
+## The first start needs EDS_ADMIN_PASSWORD (12+ characters) to create the admin login.
 build:
 	cd frontend && npm ci && npm run build
 	cd backend && ./mvnw -q -DskipTests package
@@ -43,7 +47,7 @@ up:
 down:
 	docker compose down
 
-## Deletes the local H2 database (~/.eds): all swipe history and cards; test cards are seeded again on the next start
+## Deletes the local H2 database (~/.eds): swipe history, cards and logins; seeded again on the next start
 reset-db:
 	rm -f $(HOME)/.eds/eds.mv.db $(HOME)/.eds/eds.trace.db
 

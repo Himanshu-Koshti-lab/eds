@@ -10,8 +10,11 @@ services:
     ports: ["8097:8097"]
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
-      # Local development stack: the test generator is on.
+      # Local development stack: the test generator and one-click dev logins are on.
       EDS_DEV_GENERATOR: "true"
+      EDS_DEV_LOGIN: "true"
+      EDS_ADMIN_PASSWORD: admin-dev-password
+      EDS_VIEWER_PASSWORD: viewer-dev-password
     volumes: [eds-data:/data]
     # The image sizes the heap from this limit (MaxRAMPercentage=60 → ~300 MiB).
     mem_limit: 512m

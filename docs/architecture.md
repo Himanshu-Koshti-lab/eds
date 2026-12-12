@@ -48,6 +48,10 @@ Kafka topic card-swipes ──► SwipeListener (1 thread per partition, group "
 | outcome, reason, detail | APPROVED, or REJECTED with the reason and a short detail |
 | topic, kafka_partition, kafka_offset | unique together |
 
+`app_user`: username, password_hash (bcrypt), role (viewer / admin), failed_logins, locked_until, created_at.
+
+`login_session`: token_hash (SHA-256 of the cookie's token), username, created_at, last_seen.
+
 ## Moving off H2
 
 Set `EDS_DB_URL` / `EDS_DB_USER` / `EDS_DB_PASSWORD`, add the Postgres driver, and replace `ddl-auto: update` with

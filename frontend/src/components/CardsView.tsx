@@ -7,7 +7,7 @@ import type { SwipeFilter } from './SwipesView'
 import { Modal, type Notify } from './ui'
 
 /** Known cards with their swipe counts; change a card's status to see its swipes rejected (or approved again). */
-export default function CardsView({ notify, openSwipes }: { notify: Notify; openSwipes: (f: Partial<SwipeFilter>) => void }) {
+export default function CardsView({ notify, openSwipes, admin }: { notify: Notify; openSwipes: (f: Partial<SwipeFilter>) => void; admin: boolean }) {
   const cards = usePoll(api.cards, [], 5000)
   const [adding, setAdding] = useState(false)
   const [limitOf, setLimitOf] = useState<Card | null>(null)
@@ -30,9 +30,13 @@ export default function CardsView({ notify, openSwipes }: { notify: Notify; open
           <span className="muted small">{cards.data ? `${cards.data.length} cards · ${cards.data.filter((c) => c.status === 'ACTIVE').length} active` : ''}</span>
           <div className="spacer" />
           <button onClick={() => cards.refresh()}>↻ Refresh</button>
-          <button className="primary" onClick={() => setAdding(true)}>
-            + Add card
-          </button>
+          {admin ? (
+            <button className="primary" onClick={() => setAdding(true)}>
+              + Add card
+            </button>
+          ) : (
+            <span className="read-only-note">read-only: an admin can change cards</span>
+          )}
         </div>
         {cards.error && <div className="banner bad">{cards.error}</div>}
         <div className="table-wrap">
@@ -60,21 +64,29 @@ export default function CardsView({ notify, openSwipes }: { notify: Notify; open
                   <td className="ellip">{c.holder}</td>
                   <td>
                     <span className={`dot ${STATUS_TONE[c.status]}`} style={{ marginRight: 8 }} />
-                    <select className="status-select" value={c.status} onChange={(e) => setStatus(c, e.target.value as CardStatus)} aria-label={`Status of card ending ${c.last4}`}>
-                      {CARD_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                    {admin ? (
+                      <select className="status-select" value={c.status} onChange={(e) => setStatus(c, e.target.value as CardStatus)} aria-label={`Status of card ending ${c.last4}`}>
+                        {CARD_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="small">{c.status}</span>
+                    )}
                   </td>
                   <td className="when">
                     {c.expiry} {c.expired && <span className="tag warn">expired</span>}
                   </td>
                   <td className="num mono-num">
-                    <button className="icon tiny" onClick={() => setLimitOf(c)} title="Change the per-swipe limit">
-                      {money(c.txnLimit, 'INR')} ✎
-                    </button>
+                    {admin ? (
+                      <button className="icon tiny" onClick={() => setLimitOf(c)} title="Change the per-swipe limit">
+                        {money(c.txnLimit, 'INR')} ✎
+                      </button>
+                    ) : (
+                      money(c.txnLimit, 'INR')
+                    )}
                   </td>
                   <td className="num">{count(c.approved)}</td>
                   <td className={`num ${c.rejected ? 'bad-text' : ''}`}>{count(c.rejected)}</td>

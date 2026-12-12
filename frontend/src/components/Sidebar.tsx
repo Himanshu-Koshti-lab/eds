@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import type { ConsumerStatus } from '../api'
+import type { ConsumerStatus, Me } from '../api'
 import { count } from '../format'
 import { ThemeSwitch, ThemeToggle } from '../theme'
 
-export type View = 'dashboard' | 'swipes' | 'cards' | 'generator'
+export type View = 'dashboard' | 'swipes' | 'cards' | 'generator' | 'users' | 'account'
 
 export const TITLES: Record<View, string> = {
   dashboard: 'Dashboard',
   swipes: 'Swipes',
   cards: 'Cards',
   generator: 'Test generator',
+  users: 'Users',
+  account: 'Account',
 }
 
 const GROUPS: { label: string; items: { id: View; glyph: string; hint: string }[] }[] = [
@@ -22,6 +24,7 @@ const GROUPS: { label: string; items: { id: View; glyph: string; hint: string }[
     ],
   },
   { label: 'Development', items: [{ id: 'generator', glyph: '↥', hint: 'Write test swipe events to the topic' }] },
+  { label: 'Admin', items: [{ id: 'users', glyph: '⚇', hint: 'Logins and roles' }] },
 ]
 
 const KEY = 'eds.sidebar'
@@ -40,12 +43,17 @@ export default function Sidebar({
   onView,
   consumer,
   consumerError,
+  me,
+  onSignOut,
 }: {
   view: View
   onView: (v: View) => void
   consumer: ConsumerStatus | null
   consumerError: string | null
+  me: Me
+  onSignOut: () => void
 }) {
+  const admin = me.role === 'admin'
   const [collapsed, setCollapsed] = useState(initiallyCollapsed)
   const toggle = () =>
     setCollapsed((c) => {
@@ -89,7 +97,7 @@ export default function Sidebar({
       </div>
 
       <div className="sb-groups">
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => admin || g.label !== 'Admin').map((g) => (
           <div key={g.label} className="sb-group">
             <div className="sb-section">
               <span>{g.label}</span>
@@ -129,7 +137,25 @@ export default function Sidebar({
             <span className="v" title="Since EDS started">{count(consumer?.processed)}</span>
           </div>
         </div>
+        <div className="sb-user" title={collapsed ? `${me.username} (${me.role})` : undefined}>
+          <span className="avatar">{me.username.slice(0, 1).toUpperCase()}</span>
+          <div className="sb-user-main">
+            <div className="sb-user-name">
+              {me.username}
+              <span className={`tag role ${admin ? 'accent' : ''}`}>{me.role}</span>
+            </div>
+            <div className="sb-user-cap">{admin ? 'Full access & logins' : 'Read-only access'}</div>
+          </div>
+        </div>
         {collapsed ? <ThemeToggle /> : <ThemeSwitch />}
+        <div className="sb-actions">
+          <button className={view === 'account' ? 'active' : ''} onClick={() => onView('account')}>
+            Password
+          </button>
+          <button className="sb-signout" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
       </div>
     </aside>
   )

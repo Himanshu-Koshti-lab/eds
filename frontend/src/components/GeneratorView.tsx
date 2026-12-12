@@ -33,7 +33,7 @@ const EXAMPLE = `{
 }`
 
 /** Writes test events to the topic: a steady stream, or one of a kind. */
-export default function GeneratorView({ notify }: { notify: Notify }) {
+export default function GeneratorView({ notify, admin }: { notify: Notify; admin: boolean }) {
   const gen = usePoll(api.generator, [], 1000)
   const g = gen.data
   const [rate, setRate] = useState(20)
@@ -85,6 +85,11 @@ export default function GeneratorView({ notify }: { notify: Notify }) {
   return (
     <div className="scroll">
       <div className="page">
+        {!admin && (
+          <div className="banner info" style={{ margin: 0 }}>
+            Read-only: you can watch the generator, but only an admin can start, stop or send events.
+          </div>
+        )}
         <div className="gen-grid">
           <div className="card">
             <div className="card-head">
@@ -120,10 +125,10 @@ export default function GeneratorView({ notify }: { notify: Notify }) {
                 <span className="hint">A random kind of invalid event each time. The rest are valid, but EDS still rejects them if you block their card.</span>
               </label>
               <div className="form-actions">
-                <button className="primary" disabled={busy || !(rate >= 1)} onClick={() => act(() => api.startGenerator(rate, invalid), g?.running ? 'Generator restarted' : 'Generator started')}>
+                <button className="primary" disabled={!admin || busy || !(rate >= 1)} onClick={() => act(() => api.startGenerator(rate, invalid), g?.running ? 'Generator restarted' : 'Generator started')}>
                   {g?.running ? '↻ Restart' : '▶ Start'}
                 </button>
-                <button className="danger" disabled={busy || !g?.running} onClick={() => act(api.stopGenerator, 'Generator stopped')}>
+                <button className="danger" disabled={!admin || busy || !g?.running} onClick={() => act(api.stopGenerator, 'Generator stopped')}>
                   ■ Stop
                 </button>
               </div>
@@ -157,7 +162,7 @@ export default function GeneratorView({ notify }: { notify: Notify }) {
             <div className="card-body">
               <div className="scenarios">
                 {SCENARIOS.map(([id, label, sub]) => (
-                  <button key={id} className={id === 'VALID' ? 'valid' : ''} disabled={busy || !(n >= 1)} onClick={() => act(() => api.send(id, n), `Sent ${n} × ${label}`)}>
+                  <button key={id} className={id === 'VALID' ? 'valid' : ''} disabled={!admin || busy || !(n >= 1)} onClick={() => act(() => api.send(id, n), `Sent ${n} × ${label}`)}>
                     <span>{label}</span>
                     <span className="s">{sub}</span>
                   </button>
