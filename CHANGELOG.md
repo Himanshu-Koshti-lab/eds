@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Kafka in kind: the dev overlay uses the Strimzi Kafka in `infra-dev` (`kafka-kafka-bootstrap.infra-dev.svc:9092`,
+  deployed from the Hawkeye repo) instead of the Docker brokers attached to the kind network. `make kafka-kind` is
+  replaced by `make kafka-ready`, which `make deploy` runs first. Local runs keep the Docker brokers.
+
 ## 1.0.0 — 2026-12-12
 
 First major release: card swipe validation from Kafka, the stats UI, and sign-in.

@@ -1,4 +1,4 @@
-.PHONY: kafka kafka-kind backend frontend build run test image up down kind-load pgaas-token check-token deploy status port-forward undeploy clean
+.PHONY: kafka kafka-ready backend frontend build run test image up down kind-load pgaas-token check-token deploy status port-forward undeploy clean
 
 # Recipes use bash: `source` and /dev/tcp in scripts/pgaas-db.sh.
 SHELL := /bin/bash
@@ -57,7 +57,7 @@ down:
 # EDS in the local kind cluster: namespace product-$(ENV), its database from PGaas in infra-$(ENV),
 # manifests in deploy/overlays/$(ENV)/.
 #   make pgaas-token    store the app token a PGaas admin issued for eds/dev (once; asks for it, does not echo it)
-#   make deploy         Kafka on the kind network → image → load into kind → apply → wait for the database
+#   make deploy         Kafka ready in infra-$(ENV)? → image → load into kind → apply → wait for the database
 #   make port-forward   open http://localhost:$(LOCAL_PORT)
 #   make undeploy       delete EDS (the shared namespace and the database in PGaas stay)
 KIND_CLUSTER ?= learn
@@ -67,10 +67,11 @@ OVERLAY      := deploy/overlays/$(ENV)
 # Local ports per environment: dev 8197 (8097 is the local run).
 LOCAL_PORT   ?= 8197
 
-## Hawkeye's Kafka containers join the kind Docker network, so EDS pods reach kafka-1..3:9092. Run again after the
-## Kafka containers are recreated (docker compose up in the Hawkeye repo drops the extra network).
-kafka-kind:
-	@for n in 1 2 3; do 	  c=$$(docker ps -q -f label=com.docker.compose.project=hawkeye -f label=com.docker.compose.service=kafka-$$n); 	  test -n "$$c" || { echo "kafka-$$n is not running: make kafka"; exit 1; }; 	  docker network connect --alias kafka-$$n kind $$c 2>/dev/null || true; 	done; echo "Kafka reachable from kind as kafka-1..3:9092"
+## Kafka in kind is the environment's Strimzi cluster in infra-$(ENV) (Hawkeye repo: `make deploy` there), reached at
+## kafka-kafka-bootstrap.infra-$(ENV).svc:9092. EDS creates its topic itself on start-up.
+kafka-ready:
+	@kubectl -n infra-$(ENV) wait kafka/kafka --for=condition=Ready --timeout=10s >/dev/null 2>&1 || \
+	  { echo "Kafka is not running in infra-$(ENV): run make deploy in $(HAWKEYE_DIR) first"; exit 1; }
 
 kind-load: image
 	kind load docker-image $(IMAGE) --name $(KIND_CLUSTER)
@@ -88,7 +89,7 @@ check-token:
 	@kubectl -n $(NS) get secret eds-pgaas-token >/dev/null 2>&1 || \
 	  { echo "No PGaas app token yet: ask a PGaas admin to issue one for eds/$(ENV), then run: make pgaas-token"; exit 1; }
 
-deploy: kafka-kind kind-load check-token
+deploy: kafka-ready kind-load check-token
 	@# Same image tag after a rebuild: if it was already running, restart it so the pod picks up the new image.
 	@existed=$$(kubectl -n $(NS) get deploy/eds -o name 2>/dev/null); \
 	  kubectl apply -k $(OVERLAY) && \

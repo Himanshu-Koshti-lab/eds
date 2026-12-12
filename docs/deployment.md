@@ -24,16 +24,16 @@ with `kubectl kustomize deploy/overlays/dev`.
 
 ## Kafka
 
-EDS uses Hawkeye's Kafka (Docker compose, not in kind). `make deploy` first runs `make kafka-kind`, which attaches
-the three broker containers to the `kind` Docker network under the names `kafka-1..3`, so pods reach them on
-`kafka-N:9092` (their internal listener). Recreating the Kafka containers drops that network: run `make kafka-kind`
-again, and EDS reconnects by itself.
+In kind, EDS uses the environment's Kafka: three brokers run by Strimzi in `infra-dev`, deployed from the Hawkeye
+repo (`make deploy` there). Pods reach it at `kafka-kafka-bootstrap.infra-dev.svc:9092`; Kafka accepts clients from
+dev namespaces only. `make deploy` checks that it is ready first (`make kafka-ready`). EDS creates its topic on
+start-up. Local runs (`make backend`, docker compose) still use the Docker brokers from `make kafka`.
 
 ## Commands
 
 ```sh
 make pgaas-token     # once per environment
-make deploy          # Kafka on the kind network → image → load into kind → apply → wait
+make deploy          # Kafka ready? → image → load into kind → apply → wait
 make status          # pods, and which database was delivered
 make port-forward    # http://localhost:8197
 make undeploy        # removes EDS's objects; the namespace and the database in PGaas stay
