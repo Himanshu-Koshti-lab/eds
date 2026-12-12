@@ -3,10 +3,6 @@ package dev.eds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
@@ -33,12 +29,17 @@ class EdsIntegrationTest {
 	@Container
 	static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.0");
 
+	static final String ADMIN_PASSWORD = "admin-test-password";
+	static final String VIEWER_PASSWORD = "viewer-test-password";
+
 	@DynamicPropertySource
 	static void props(DynamicPropertyRegistry r) {
 		r.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
 		r.add("spring.datasource.url", () -> "jdbc:h2:mem:eds-test;DB_CLOSE_DELAY=-1");
 		r.add("eds.topic.replication-factor", () -> "1");
 		r.add("eds.generator.enabled", () -> "true");
+		r.add("eds.auth.admin-password", () -> ADMIN_PASSWORD);
+		r.add("eds.auth.viewer-password", () -> VIEWER_PASSWORD);
 	}
 
 	@LocalServerPort
@@ -50,23 +51,22 @@ class EdsIntegrationTest {
 	@Autowired
 	KafkaTemplate<String, String> kafka;
 
-	private final HttpClient http = HttpClient.newHttpClient();
+	private ApiClient admin;
 
 	private JsonNode get(String path) throws Exception {
-		var res = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(),
-				HttpResponse.BodyHandlers.ofString());
-		assertThat(res.statusCode()).as(path + " → " + res.body()).isEqualTo(200);
-		return json.readTree(res.body());
+		var res = admin.get(path);
+		assertThat(res.status()).as(path + " → " + res.body()).isEqualTo(200);
+		return res.body();
 	}
 
 	private int post(String path) throws Exception {
-		return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-			.POST(HttpRequest.BodyPublishers.noBody())
-			.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+		return admin.post(path, null).status();
 	}
 
 	@Test
 	void validatesEventsAndCountsReasons() throws Exception {
+		admin = new ApiClient(port, json);
+		assertThat(admin.login("admin", ADMIN_PASSWORD).status()).isEqualTo(200);
 		assertThat(get("/api/cards").size()).isEqualTo(TestCards.ALL.size());
 
 		var card = TestCards.ALL.getFirst();
@@ -110,5 +110,50 @@ class EdsIntegrationTest {
 		assertThat(sum).isEqualTo(14);
 
 		await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(get("/api/consumer").get("lag").asLong()).isZero());
+	}
+
+	@Test
+	void signInAndRoles() throws Exception {
+		var anonymous = new ApiClient(port, json);
+		assertThat(anonymous.get("/api/stats").status()).isEqualTo(401);
+		assertThat(anonymous.get("/actuator/health").status()).isEqualTo(200);
+		assertThat(anonymous.login("admin", "wrong-password-here").status()).isEqualTo(401);
+		// Plain-text passwords are refused.
+		assertThat(anonymous.post("/api/auth/login", java.util.Map.of("username", "admin", "password", ADMIN_PASSWORD)).status())
+			.isEqualTo(400);
+
+		var viewer = new ApiClient(port, json);
+		var me = viewer.login("viewer", VIEWER_PASSWORD);
+		assertThat(me.status()).isEqualTo(200);
+		assertThat(me.body().get("role").asString()).isEqualTo("viewer");
+		assertThat(viewer.get("/api/stats").status()).isEqualTo(200);
+		assertThat(viewer.get("/api/cards").status()).isEqualTo(200);
+		assertThat(viewer.patch("/api/cards/1", java.util.Map.of("status", "BLOCKED")).status()).isEqualTo(403);
+		assertThat(viewer.post("/api/consumer/pause", null).status()).isEqualTo(403);
+		assertThat(viewer.get("/api/users").status()).isEqualTo(403);
+
+		var a = new ApiClient(port, json);
+		assertThat(a.login("admin", ADMIN_PASSWORD).status()).isEqualTo(200);
+		assertThat(a.get("/api/users").body().size()).isEqualTo(2);
+		// A change without the CSRF header is refused even when signed in.
+		var noCsrf = java.net.http.HttpClient.newBuilder().cookieHandler(new java.net.CookieManager()).build();
+		assertThat(noCsrf.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + "/api/consumer/pause"))
+			.POST(java.net.http.HttpRequest.BodyPublishers.noBody()).build(), java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode())
+			.isIn(401, 403);
+		// The last admin cannot be demoted.
+		assertThat(a.change("PUT", "/api/users/admin/role", java.util.Map.of("role", "viewer")).status()).isEqualTo(409);
+
+		// Add a login, sign in with it, delete it: its session ends.
+		assertThat(a.createUser("ops.viewer", "ops-viewer-password", "viewer").status()).isEqualTo(201);
+		var ops = new ApiClient(port, json);
+		assertThat(ops.login("ops.viewer", "ops-viewer-password").status()).isEqualTo(200);
+		assertThat(ops.changePassword("ops-viewer-password", "ops-viewer-password-2").status()).isEqualTo(204);
+		assertThat(ops.get("/api/auth/me").status()).isEqualTo(200);
+		assertThat(new ApiClient(port, json).login("ops.viewer", "ops-viewer-password-2").status()).isEqualTo(200);
+		assertThat(a.change("DELETE", "/api/users/ops.viewer", null).status()).isEqualTo(204);
+		assertThat(ops.get("/api/auth/me").status()).isEqualTo(401);
+
+		assertThat(viewer.post("/api/auth/logout", null).status()).isEqualTo(204);
+		assertThat(viewer.get("/api/stats").status()).isEqualTo(401);
 	}
 }

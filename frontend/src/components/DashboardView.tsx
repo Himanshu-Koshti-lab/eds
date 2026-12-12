@@ -19,7 +19,7 @@ function initialRange() {
   return RANGES.find(([m]) => String(m) === r)?.[0] ?? 60
 }
 
-export default function DashboardView({ lag, openSwipes, notify }: { lag: number | null; openSwipes: (f: Partial<SwipeFilter>) => void; notify: Notify }) {
+export default function DashboardView({ lag, openSwipes, notify, admin }: { lag: number | null; openSwipes: (f: Partial<SwipeFilter>) => void; notify: Notify; admin: boolean }) {
   const [range, setRange] = useState(initialRange)
   const [asTable, setAsTable] = useState(false)
   const [clearing, setClearing] = useState(false)
@@ -48,9 +48,11 @@ export default function DashboardView({ lag, openSwipes, notify }: { lag: number
           <span className="small faint">{s?.lastAt ? `last swipe ${ago(s.lastAt)}` : 'no swipes yet'}</span>
           <div className="spacer" />
           <span className="live-dot" title="Refreshes every 2 seconds" />
-          <button className="icon" onClick={() => setClearing(true)} title="Delete every processed swipe from the database">
-            Clear history
-          </button>
+          {admin && (
+            <button className="icon" onClick={() => setClearing(true)} title="Delete every processed swipe from the database">
+              Clear history
+            </button>
+          )}
         </div>
 
         {summary.error && <div className="banner bad">{summary.error}</div>}

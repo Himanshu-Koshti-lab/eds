@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Sign-in, same design as PGaas: logins in H2 with bcrypt hashes, two roles (**admin**: everything; **viewer**:
+  read-only), sessions in the database (hashed tokens, idle and absolute timeouts), passwords sent only encrypted
+  (RSA-OAEP with a single-use nonce), CSRF protection, lockout after 5 wrong passwords.
+- First admin and viewer from `EDS_ADMIN_PASSWORD` / `EDS_VIEWER_PASSWORD`; EDS refuses to start without any login.
+- One-click dev login on the sign-in page (`EDS_DEV_LOGIN`, on in `make backend` and docker compose).
+- Users screen for admins (add, change role, reset password, delete) and a change-password screen for everyone.
+- The UI hides admin-only controls from viewers; the API returns 403 for them.
+
 ## 0.1.0 — 2026-12-12
 
 First version.

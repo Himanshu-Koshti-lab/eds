@@ -15,6 +15,8 @@ React UI.
 - **Test generator** (development): a steady stream of events at N/s with a share built to be rejected, or one
   event of a chosen kind.
 - Pause / resume the consumer from the top bar.
+- **Sign-in** with two roles, **admin** and **viewer** (read-only), and a one-click dev login: see
+  [docs/security.md](docs/security.md).
 
 Stack: Spring Boot 4.2 (Java 25, Spring Kafka, Spring Data JPA, H2) + React 19 / Vite 8 / TypeScript, the same
 design system as Hawkeye.
@@ -30,9 +32,11 @@ make backend     # API on :8097, test generator on
 make frontend    # UI on http://localhost:5175
 ```
 
-Open **Test generator → Start**, then the dashboard.
+Sign in with one of the dev logins on the sign-in page (`admin` / `admin-dev-password`, `viewer` /
+`viewer-dev-password`), then **Test generator → Start**, and watch the dashboard.
 
-Or as one jar (`make build && make run`, http://localhost:8097), or in Docker (`make kafka && make up`).
+Or as one jar (`make build && EDS_ADMIN_PASSWORD=... make run`, http://localhost:8097; the first start needs
+`EDS_ADMIN_PASSWORD` to create the admin), or in Docker (`make kafka && make up`).
 `make test` runs the backend tests (one starts its own Kafka in Docker) and the UI type check and lint.
 
 ## Event format
@@ -59,6 +63,7 @@ JSON, one event per Kafka record, on the topic `card-swipes`:
 ## Docs
 
 - [Validation rules and rejection reasons](docs/validation.md)
+- [Sign-in and roles](docs/security.md)
 - [Architecture and data model](docs/architecture.md)
 - [Configuration](docs/configuration.md)
 - [HTTP API](docs/api.md)

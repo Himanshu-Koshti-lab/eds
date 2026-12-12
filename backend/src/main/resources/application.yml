@@ -53,6 +53,21 @@ eds:
     name: ${EDS_TOPIC:card-swipes}
     partitions: ${EDS_TOPIC_PARTITIONS:3}
     replication-factor: ${EDS_TOPIC_REPLICATION:3}
+  auth:
+    # Logins created at start-up when that username does not exist yet: the admin (admin role) and, optionally, a
+    # viewer (read-only). With no logins at all and no EDS_ADMIN_PASSWORD, EDS refuses to start.
+    admin-username: ${EDS_ADMIN_USERNAME:admin}
+    admin-password: ${EDS_ADMIN_PASSWORD:}
+    viewer-username: ${EDS_VIEWER_USERNAME:viewer}
+    viewer-password: ${EDS_VIEWER_PASSWORD:}
+    # A session ends after this long without requests, or this long after sign-in, whichever comes first.
+    session-idle-minutes: ${EDS_SESSION_IDLE_MINUTES:60}
+    session-max-hours: ${EDS_SESSION_MAX_HOURS:12}
+    # Mark the session cookie Secure. Turn on when EDS is served over HTTPS behind a proxy.
+    secure-cookie: ${EDS_SECURE_COOKIE:false}
+    # DEVELOPMENT ONLY: the login page lists the seeded admin and viewer with their passwords (while those still
+    # match) for one-click sign-in. `make backend` and docker compose turn it on. Never where others can reach EDS.
+    dev-login: ${EDS_DEV_LOGIN:false}
   # Seed test cards into an empty database (the generator uses the same cards).
   seed-cards: ${EDS_SEED_CARDS:true}
   # Test generator (Generator screen): writes random swipe events, valid and invalid, to the topic.
