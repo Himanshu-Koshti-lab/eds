@@ -1,7 +1,26 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 — 2026-12-13
 
+Major release: EDS moves from H2 to PostgreSQL from PGaas and runs in the kind cluster, with its Kafka in kind and
+the PGaas agent as a sidecar.
+
+### Breaking
+- **H2 is gone: the database is PostgreSQL from PGaas** (registry entry `eds/dev`, database
+  `eds-dev-host-request-db`). Flyway owns the schema (`db/migration`, history table `eds_schema_history`); Hibernate
+  only validates it. Nothing is copied from an H2 file: stats and cards start fresh. `EDS_DB_URL`, `EDS_DB_USER`,
+  `EDS_DB_PASSWORD` and `EDS_H2_CONSOLE` are gone; the connection comes from `SPRING_DATASOURCE_*`.
+- **Local runs use the same database** through a port-forward (`scripts/pgaas-db.sh`, sourced by `make backend`,
+  `make run` and `make up`), so a kind deploy (`make deploy`) is needed once first. `docker compose` uses the host
+  network.
+
+### Added
+- **kind deploy** in `product-dev` (Kustomize: `deploy/base` + `deploy/overlays/dev`), with `make pgaas-token`,
+  `make deploy`, `make status`, `make port-forward` (http://localhost:8197) and `make undeploy`. Dev turns on the
+  test generator and one-click dev login.
+- Tests run on a Testcontainers PostgreSQL 17.
+
+### Changed
 - **pgaas-agent is a sidecar in EDS's pod** instead of a Deployment of its own, as in Falcon. Only the agent container
   gets a Kubernetes token (projected volume); the app has none. The agent listens on 9080 inside the pod; the Service
   `eds-pgaas-agent` keeps its name and port 8080, so the PGaas registry entry is unchanged. `make deploy` removes the
