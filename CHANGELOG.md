@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 — 2026-12-13
+
+Major release: EDS publishes every swipe it approves to `card-swipes-approved`, the start of the EDS → Falcon chain, and no longer loses swipes while its database is down.
+
+### Breaking
+- **A database outage now holds the partition** instead of skipping records: while PostgreSQL is down nothing
+  after the waiting record is processed, and lag grows until it is back. Before, those swipes were lost.
+- New topics `card-swipes-approved` (created by ERS) and `card-swipes.eds.dlt` (created by EDS at start-up), and
+  Flyway V2 on start-up.
 
 ### Added
 - **Approved swipes are published** to `card-swipes-approved` (event `card-swipe-approved` v1 in ERS): swipeId,
