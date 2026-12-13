@@ -9,6 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.util.backoff.ExponentialBackOff;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.apache.kafka.common.TopicPartition;
 import org.springframework.util.backoff.FixedBackOff;
 
 import dev.eds.config.EdsProperties;
@@ -25,14 +29,46 @@ public class KafkaConfig {
 		return new NewTopic(t.name(), t.partitions(), t.replicationFactor());
 	}
 
+	/** Where EDS puts records it could not process for a reason of its own: card-swipes.eds.dlt, same partitions. */
+	@Bean
+	NewTopic deadLetterTopic(EdsProperties props) {
+		var t = props.topic();
+		return new NewTopic(t.name() + props.publish().dltSuffix(), t.partitions(), t.replicationFactor());
+	}
+
 	/**
-	 * Bad events never throw (they are recorded as rejections). What does throw is EDS itself, e.g. the database:
-	 * retry 3 times, a second apart, then log and move on so one record cannot stop the partition.
+	 * Bad events never throw (they are recorded as rejections). What does throw is EDS itself:
+	 * <ul>
+	 * <li>The database is down: wait it out. The same record is tried again, 1 s, 2 s, 4 s … up to every 30 s, for as
+	 * long as it takes; the partition does not move on, so no swipe is skipped. Kafka keeps the records meanwhile.</li>
+	 * <li>Anything else (a bug, a row the database refuses): 3 more tries a second apart, then the record goes to the
+	 * dead-letter topic with the error in its headers, and the partition moves on.</li>
+	 * </ul>
 	 */
 	@Bean
-	DefaultErrorHandler kafkaErrorHandler() {
-		return new DefaultErrorHandler((record, e) -> log.error("Gave up on {}-{}@{}", record.topic(), record.partition(),
-				record.offset(), e), new FixedBackOff(1000, 3));
+	DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> template, EdsProperties props,
+			DatabaseOutage outage) {
+		String suffix = props.publish().dltSuffix();
+		var dlt = new DeadLetterPublishingRecoverer(template,
+				(record, e) -> new TopicPartition(record.topic() + suffix, record.partition()));
+		var handler = new DefaultErrorHandler((record, e) -> {
+			log.error("Gave up on {}-{}@{}: sent to {}{}", record.topic(), record.partition(), record.offset(),
+					record.topic(), suffix, e);
+			dlt.accept(record, e);
+			outage.deadLettered();
+		}, new FixedBackOff(1000, 3));
+		var untilBack = new ExponentialBackOff(1000, 2.0);
+		untilBack.setMaxInterval(30_000);
+		untilBack.setMaxElapsedTime(Long.MAX_VALUE);
+		handler.setBackOffFunction((record, e) -> DatabaseOutage.is(e) ? untilBack : null);
+		handler.setRetryListeners((record, e, attempt) -> {
+			outage.failed(e);
+			if (DatabaseOutage.is(e) && (attempt == 1 || attempt % 10 == 0)) {
+				log.warn("Database unavailable: waiting to save {}-{}@{} (attempt {}): {}", record.topic(),
+						record.partition(), record.offset(), attempt, e.getMessage());
+			}
+		});
+		return handler;
 	}
 
 	/** For the status screen: partitions, end offsets and the group's committed offsets. */

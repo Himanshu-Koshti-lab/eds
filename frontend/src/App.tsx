@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { api, auth, SIGNED_OUT, type ConsumerStatus, type Me } from './api'
+import { api, auth, SIGNED_OUT, type ConsumerStatus, type Me, type PublishStatus } from './api'
 import { count, errorText } from './format'
 import { readQuery, usePoll, writeQuery } from './hooks'
 import CardsView from './components/CardsView'
@@ -83,6 +83,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const notify: Notify = useCallback((message, tone = 'ok') => setToast({ message, tone }), [])
   const consumer = usePoll(api.consumer, [], POLL_MS)
   const c = consumer.data
+  const publish = usePoll(api.publish, [], POLL_MS)
   const [updated, setUpdated] = useState<Date | null>(null)
   useEffect(() => {
     if (c) setUpdated(new Date())
@@ -130,6 +131,12 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
         {consumer.error && !c && <div className="banner bad">Cannot reach the EDS server: {consumer.error}</div>}
         {c && !c.reachable && <div className="banner bad">Kafka at {c.bootstrapServers} is not answering: {c.error}</div>}
+        {c?.databaseWaitSince && (
+          <div className="banner bad">
+            Waiting for the database since {new Date(c.databaseWaitSince).toLocaleTimeString()}: swipes stay on the topic and are processed once it is back, none are skipped.
+            {c.databaseError && <span className="muted"> ({c.databaseError})</span>}
+          </div>
+        )}
 
         {view === 'dashboard' && <DashboardView openSwipes={openSwipes} notify={notify} admin={admin} />}
         {view === 'swipes' && <SwipesView initial={filter} onFilter={setFilter} />}
@@ -149,6 +156,12 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           <button className="seg seg-btn" onClick={() => void consumer.refresh()} title="Refresh now">
             ↻ refresh
           </button>
+          <PublishSeg p={publish.data} />
+          {c && c.deadLettered > 0 && (
+            <span className="seg" title={`Records EDS could not process (not a database outage) went to ${c.topic}.eds.dlt`}>
+              <span className="bad-text">{count(c.deadLettered)} dead-lettered</span>
+            </span>
+          )}
           <span className="seg" title={admin ? 'Pause/resume, cards, test events and logins are on for you' : 'Viewer: read-only'}>
             {admin ? 'actions on' : 'read-only'}
           </span>
@@ -160,6 +173,33 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 }
 
 const POLL_MS = 3000
+
+/** Where approved swipes go: card-swipes-approved while ERS approves EDS's producer registration. */
+function PublishSeg({ p }: { p: PublishStatus | null }) {
+  if (!p) return null
+  const why: Record<PublishStatus['state'], string> = {
+    NO_KEY: 'not publishing: no ERS key (EDS_ERS_KEY)',
+    CHECKING: 'asking ERS…',
+    APPROVED: '',
+    DENIED: 'publishing paused: not approved in ERS',
+    NOT_DIRECT: 'publishing paused: the ERS key is not a direct producer registration',
+    UNREACHABLE: 'publishing paused: ERS unreachable',
+  }
+  const ok = p.state === 'APPROVED'
+  const title = [
+    ok ? `ERS registration #${p.registration}: ${p.event} v${p.version}` : why[p.state],
+    p.error,
+    p.checkedAt && `ERS checked ${new Date(p.checkedAt).toLocaleTimeString()}`,
+    `${count(p.published)} published since start-up`,
+  ].filter(Boolean).join('\n')
+  return (
+    <span className="seg" title={title}>
+      <span className={`dot small ${ok ? (p.error ? 'warn' : 'ok') : 'warn'}`} />
+      {ok ? <>→ {p.topic}</> : why[p.state]}
+      {p.backlog !== 0 && <> · backlog {p.backlog < 0 ? '?' : count(p.backlog)}</>}
+    </span>
+  )
+}
 
 /** Small line icons (16 px grid, stroke = currentColor) for the consumer strip. */
 const ICONS: Record<string, ReactNode> = {

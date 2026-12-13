@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Approved swipes are published** to `card-swipes-approved` (event `card-swipe-approved` v1 in ERS): swipeId,
+  eventId, cardLast4, amount, currency, merchant, merchantCategory, terminalId, swipedAt, approvedAt, with the ERS
+  headers. EDS writes Kafka itself and only while ERS says its DIRECT producer registration is approved (checked
+  every minute, `EDS_ERS_KEY` from Secret `eds-ers-key`, `make ers-key`). The swipe table is the outbox
+  (`published_at`, Flyway V2), so a crash never loses an approval; swipes approved before this release are marked
+  published. Status bar: where they go, ERS state and backlog (`GET /api/publish`).
+- **Dead-letter topic** `card-swipes.eds.dlt` for records EDS cannot process for a reason of its own, instead of
+  dropping them. The status bar counts them.
+
+### Fixed
+- **A database outage no longer loses swipes.** EDS gave up on a record after 3 tries a second apart and moved on, so
+  every swipe that arrived while PostgreSQL was down for more than about 3 s was skipped for good. It now retries the
+  same record until the database is back (1 s doubling to 30 s) and shows *Waiting for the database*.
+
 ## 2.1.1 — 2026-12-13
 
 Patch release: docs only, no code changes.

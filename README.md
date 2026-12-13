@@ -80,6 +80,31 @@ JSON, one event per Kafka record, on the topic `card-swipes`:
 `expiry`, `merchantCategory`, `terminalId` and `timestamp` are optional. Validation and the rejection reasons are in
 [docs/validation.md](docs/validation.md).
 
+## Approved swipes: `card-swipes-approved`
+
+Every swipe EDS approves is published to `card-swipes-approved` as the event `card-swipe-approved` v1, registered in
+[ERS](https://github.com/Himanshu-Koshti-lab/event-register-service) as a **Kafka direct** producer registration:
+EDS writes Kafka itself (no ERS call per swipe) and asks ERS every minute whether it still may. Downstream apps such
+as [Falcon](https://github.com/Himanshu-Koshti-lab/falcon) register in ERS as consumers of that event.
+
+```json
+{"swipeId": "8812", "eventId": "7f0c2a6e-…", "cardLast4": "1111", "amount": 1250, "currency": "INR",
+ "merchant": "Corner Grocery", "merchantCategory": "5411", "terminalId": "T-1001",
+ "swipedAt": "2026-12-12T10:15:00Z", "approvedAt": "2026-12-12T10:15:00.120Z"}
+```
+
+Headers `ers-event`, `ers-version` and `ers-producer: eds`; the Kafka key is the `eventId`. No full card number:
+EDS never keeps one.
+
+- **Nothing approved is lost.** The swipe table is the outbox: a swipe is saved first, published afterwards, and
+  marked published once Kafka acknowledged it. A stop in between sends it again, so consumers drop repeats by
+  `swipeId`.
+- **Only while ERS approves.** Without `EDS_ERS_KEY`, or once ERS revokes the registration, swipes are still
+  validated and saved; approved ones wait in the outbox (backlog in the status bar) and go out when ERS approves.
+- **A database outage loses nothing.** EDS retries the same record (1 s, 2 s, … up to every 30 s) until the database
+  is back instead of skipping it; the UI shows *Waiting for the database*. Kafka keeps the records meanwhile. A record
+  EDS cannot process for another reason goes to `card-swipes.eds.dlt` after 4 tries, with the error in its headers.
+
 ## Docs
 
 - [Validation rules and rejection reasons](docs/validation.md)

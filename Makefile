@@ -1,4 +1,4 @@
-.PHONY: kafka kafka-ready backend frontend build run test image up down kind-load pgaas-token check-token deploy status port-forward undeploy clean
+.PHONY: kafka kafka-ready backend frontend build run test image up down kind-load pgaas-token check-token ers-key deploy status port-forward undeploy clean
 
 # Recipes use bash: `source` and /dev/tcp in scripts/pgaas-db.sh.
 SHELL := /bin/bash
@@ -88,6 +88,16 @@ pgaas-token:
 check-token:
 	@kubectl -n $(NS) get secret eds-pgaas-token >/dev/null 2>&1 || \
 	  { echo "No PGaas app token yet: ask a PGaas admin to issue one for eds/$(ENV), then run: make pgaas-token"; exit 1; }
+
+## The access key of EDS's producer registration in ERS (event card-swipe-approved, Kafka direct). Asks for it and
+## does not echo it. Until it is set and approved, approved swipes wait in the outbox.
+ers-key:
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
+	@printf "ERS access key for eds (ers_…): "; stty -echo 2>/dev/null; read key; stty echo 2>/dev/null; echo; \
+	  case "$$key" in ers_*) ;; *) echo "that does not look like an ERS key (ers_…)"; exit 1;; esac; \
+	  kubectl -n $(NS) create secret generic eds-ers-key --from-literal=EDS_ERS_KEY="$$key" \
+	    --dry-run=client -o yaml | kubectl label --local -f - app.kubernetes.io/part-of=eds -o yaml | kubectl apply -f - >/dev/null && echo "secret/eds-ers-key saved"
+	@kubectl -n $(NS) rollout restart deploy/eds >/dev/null 2>&1 || true
 
 deploy: kafka-ready kind-load check-token
 	@# Same image tag after a rebuild: if it was already running, restart it so the pod picks up the new image.

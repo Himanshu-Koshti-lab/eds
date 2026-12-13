@@ -84,9 +84,13 @@ spec:
             - secretRef: {name: eds-db}
             # EDS_ADMIN_PASSWORD / EDS_VIEWER_PASSWORD for the first logins (the overlay makes this Secret).
             - secretRef: {name: eds-logins}
+            # EDS_ERS_KEY, the access key of EDS's producer registration in ERS (`make ers-key`). Optional: without
+            # it EDS validates as before, but publishes no approved swipes (they wait in the outbox).
+            - secretRef: {name: eds-ers-key, optional: true}
           env:
             - {name: SPRING_DATASOURCE_DRIVER_CLASS_NAME, value: org.postgresql.Driver}
             - {name: KAFKA_BOOTSTRAP_SERVERS, value: KAFKA}   # set by the overlay
+            - {name: ERS_URL, value: ERS}                     # set by the overlay
           volumeMounts:
             - {name: tmp, mountPath: /tmp}   # the root filesystem is read-only; Tomcat needs a temp dir
           startupProbe:
