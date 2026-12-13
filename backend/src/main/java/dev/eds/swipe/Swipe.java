@@ -86,6 +86,10 @@ public class Swipe {
 	@Column(name = "kafka_offset", nullable = false)
 	private long kafkaOffset;
 
+	/** When an approved swipe was published to card-swipes-approved; null until then (and for rejections). */
+	@Column(name = "published_at")
+	private Instant publishedAt;
+
 	protected Swipe() {
 	}
 
@@ -125,6 +129,10 @@ public class Swipe {
 	public Swipe eventId(String eventId) {
 		this.eventId = eventId;
 		return this;
+	}
+
+	public Instant getPublishedAt() {
+		return publishedAt;
 	}
 
 	public Long getId() {

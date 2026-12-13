@@ -15,6 +15,17 @@ public interface SwipeRepository extends JpaRepository<Swipe, Long> {
 
 	boolean existsByEventId(String eventId);
 
+	/** The outbox: approved swipes not published yet, oldest first. */
+	@Query("select s from Swipe s where s.outcome = dev.eds.swipe.Outcome.APPROVED and s.publishedAt is null order by s.id")
+	List<Swipe> unpublished(Pageable page);
+
+	@Query("select count(s) from Swipe s where s.outcome = dev.eds.swipe.Outcome.APPROVED and s.publishedAt is null")
+	long unpublishedCount();
+
+	@org.springframework.data.jpa.repository.Modifying
+	@Query("update Swipe s set s.publishedAt = :at where s.id in :ids")
+	int markPublished(@Param("ids") java.util.Collection<Long> ids, @Param("at") Instant at);
+
 	@Query("""
 			select s from Swipe s
 			where (:outcome is null or s.outcome = :outcome)

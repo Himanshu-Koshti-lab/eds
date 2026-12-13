@@ -13,10 +13,12 @@ public class SwipeListener {
 	public static final String ID = "eds-swipes";
 
 	private final SwipeProcessor processor;
+	private final dev.eds.kafka.DatabaseOutage outage;
 	private final AtomicLong processed = new AtomicLong();
 
-	public SwipeListener(SwipeProcessor processor) {
+	public SwipeListener(SwipeProcessor processor, dev.eds.kafka.DatabaseOutage outage) {
 		this.processor = processor;
+		this.outage = outage;
 	}
 
 	// idIsGroup = false: the group stays spring.kafka.consumer.group-id (eds), the id only names the container.
@@ -25,6 +27,7 @@ public class SwipeListener {
 		if (processor.process(record) != null) {
 			processed.incrementAndGet();
 		}
+		outage.saved();
 	}
 
 	/** Records processed since start-up. */

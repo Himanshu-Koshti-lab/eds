@@ -85,6 +85,26 @@ export interface ConsumerStatus {
   error: string | null
   lag: number | null
   partitions: { partition: number; end: number; committed: number | null; lag: number | null }[]
+  /** Set while the consumer waits for the database: the same record is retried until it can be saved. */
+  databaseWaitSince: string | null
+  databaseError: string | null
+  /** Records sent to the dead-letter topic (card-swipes.eds.dlt) since start-up. */
+  deadLettered: number
+}
+
+/** Approved swipes going to card-swipes-approved, as ERS allows. */
+export interface PublishStatus {
+  state: 'NO_KEY' | 'CHECKING' | 'APPROVED' | 'DENIED' | 'NOT_DIRECT' | 'UNREACHABLE'
+  topic: string | null
+  event: string | null
+  version: number | null
+  registration: number | null
+  /** Approved swipes not published yet; -1 when the database cannot be read. */
+  backlog: number
+  published: number
+  lastPublishedAt: string | null
+  error: string | null
+  checkedAt: string | null
 }
 
 export interface GeneratorStatus {
@@ -244,6 +264,7 @@ export const api = {
   changeCard: (id: number, body: { status?: CardStatus; txnLimit?: number }) => request<void>('PATCH', `/api/cards/${id}`, body),
 
   consumer: () => get<ConsumerStatus>('/api/consumer'),
+  publish: () => get<PublishStatus>('/api/publish'),
   pause: () => request<ConsumerStatus>('POST', '/api/consumer/pause'),
   resume: () => request<ConsumerStatus>('POST', '/api/consumer/resume'),
 

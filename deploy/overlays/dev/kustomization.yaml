@@ -43,5 +43,6 @@ patches:
               - name: eds
                 env:
                   - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-kafka-bootstrap.infra-dev.svc:9092"}
+                  - {name: ERS_URL, value: "http://ers.product-dev.svc.cluster.local:8098"}
                   - {name: EDS_DEV_GENERATOR, value: "true"}
                   - {name: EDS_DEV_LOGIN, value: "true"}

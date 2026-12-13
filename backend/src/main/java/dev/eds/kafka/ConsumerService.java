@@ -30,9 +30,11 @@ public class ConsumerService {
 	private final KafkaProperties kafka;
 	private final EdsProperties props;
 	private final SwipeListener listener;
+	private final DatabaseOutage outage;
 
 	public ConsumerService(Admin admin, KafkaListenerEndpointRegistry registry, KafkaProperties kafka,
-			EdsProperties props, SwipeListener listener) {
+			EdsProperties props, SwipeListener listener, DatabaseOutage outage) {
+		this.outage = outage;
 		this.admin = admin;
 		this.registry = registry;
 		this.kafka = kafka;
@@ -69,7 +71,8 @@ public class ConsumerService {
 				rows.add(new ConsumerStatus.PartitionLag(tp.partition(), end, at, lag));
 			}
 			rows.sort(Comparator.comparingInt(ConsumerStatus.PartitionLag::partition));
-			return new ConsumerStatus(servers, topic, group, state(), listener.processed(), true, null, total, rows);
+			return new ConsumerStatus(servers, topic, group, state(), listener.processed(), true, null, total, rows,
+					outage.waitingSince(), outage.lastError(), outage.deadLetteredCount());
 		}
 		catch (ExecutionException e) {
 			return unreachable(servers, topic, group, e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
@@ -84,7 +87,8 @@ public class ConsumerService {
 	}
 
 	private ConsumerStatus unreachable(String servers, String topic, String group, String error) {
-		return new ConsumerStatus(servers, topic, group, state(), listener.processed(), false, error, null, List.of());
+		return new ConsumerStatus(servers, topic, group, state(), listener.processed(), false, error, null, List.of(),
+				outage.waitingSince(), outage.lastError(), outage.deadLetteredCount());
 	}
 
 	/** RUNNING, PAUSED or STOPPED. */

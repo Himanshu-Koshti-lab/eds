@@ -67,6 +67,17 @@ eds:
     # DEVELOPMENT ONLY: the login page lists the seeded admin and viewer with their passwords (while those still
     # match) for one-click sign-in. `make backend` and docker compose turn it on. Never where others can reach EDS.
     dev-login: ${EDS_DEV_LOGIN:false}
+  # Approved swipes go to card-swipes-approved, as the event card-swipe-approved EDS is registered for in ERS
+  # (a DIRECT producer registration). Without EDS_ERS_KEY, or while ERS does not say approved, nothing is published:
+  # approved swipes wait in the outbox (the swipe table) and go out once it is.
+  publish:
+    ers-url: ${ERS_URL:http://localhost:8098}
+    ers-key: ${EDS_ERS_KEY:}
+    check-seconds: ${EDS_ERS_CHECK_SECONDS:60}
+    batch: ${EDS_PUBLISH_BATCH:500}
+    interval-ms: ${EDS_PUBLISH_INTERVAL_MS:500}
+    # card-swipes.eds.dlt: records EDS could not process for a reason of its own (a database outage just waits).
+    dlt-suffix: .eds.dlt
   # Seed test cards into an empty database (the generator uses the same cards).
   seed-cards: ${EDS_SEED_CARDS:true}
   # Test generator (Generator screen): writes random swipe events, valid and invalid, to the topic.
