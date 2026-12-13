@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 — 2026-12-13
+
+Patch release: docs only, no code changes.
+
+### Changed
+- Every screenshot in `docs/screenshots` retaken on 2.1.0 (sign-in, dashboard, swipes, cards, test generator, users);
+  the README has a screenshot table and describes the Red Skull layout.
+
 ## 2.1.0 — 2026-12-13
 
 Minor release: the UI takes the Red Skull layout. No API, database or deploy changes.
