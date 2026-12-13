@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api, auth, SIGNED_OUT, type Me } from './api'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { api, auth, SIGNED_OUT, type ConsumerStatus, type Me } from './api'
 import { count, errorText } from './format'
 import { readQuery, usePoll, writeQuery } from './hooks'
 import CardsView from './components/CardsView'
@@ -81,8 +81,12 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const [filter, setFilter] = useState<SwipeFilter>(filterFromQuery)
   const [toast, setToast] = useState<{ message: string; tone: 'ok' | 'bad' } | null>(null)
   const notify: Notify = useCallback((message, tone = 'ok') => setToast({ message, tone }), [])
-  const consumer = usePoll(api.consumer, [], 3000)
+  const consumer = usePoll(api.consumer, [], POLL_MS)
   const c = consumer.data
+  const [updated, setUpdated] = useState<Date | null>(null)
+  useEffect(() => {
+    if (c) setUpdated(new Date())
+  }, [c])
 
   useEffect(() => {
     writeQuery({ v: view === 'dashboard' ? '' : view })
@@ -108,54 +112,125 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
   return (
     <div className="shell">
-      <Sidebar view={view} onView={setView} consumer={c} consumerError={consumer.error} me={me} onSignOut={onSignOut} />
+      <Sidebar view={view} onView={setView} me={me} onSignOut={onSignOut} />
       <main className="workspace">
+        {/* One toolbar, as in Red Skull: where you are, how the consumer is doing, the action. */}
         <header className="topbar">
           <div className="crumbs">
-            <span className="crumb-root">EDS</span>
-            <span className="crumb-sep">/</span>
             <h1>{TITLES[view]}</h1>
           </div>
-          {c && (
-            <>
-              <span className="pill" title="The topic EDS consumes">
-                <b>topic</b> {c.topic}
-              </span>
-              <span className="pill hide-narrow" title="Consumer group">
-                <b>group</b> {c.groupId}
-              </span>
-              <span className="pill hide-narrow" title="Kafka bootstrap servers">
-                <b>kafka</b> {c.bootstrapServers}
-              </span>
-            </>
-          )}
+          <ConsumerStrip c={c} error={consumer.error} />
           <div className="spacer" />
-          {c && (
-            <>
-              <span className={`badge ${!c.reachable ? 'bad' : c.state === 'RUNNING' ? 'ok' : 'warn'}`} title={c.error ?? undefined}>
-                <span className={`dot ${!c.reachable ? 'bad' : c.state === 'RUNNING' ? 'ok' : 'warn'}`} />
-                {!c.reachable ? 'Kafka unreachable' : c.state === 'RUNNING' ? `Consuming · lag ${count(c.lag)}` : c.state === 'PAUSED' ? `Paused · lag ${count(c.lag)}` : 'Stopped'}
-              </span>
-              {admin && (
-                <button onClick={toggleConsumer} disabled={c.state === 'STOPPED'} title="Pause stops reading; events wait on the topic until resumed">
-                  {c.state === 'PAUSED' ? '▶ Resume' : '❚❚ Pause'}
-                </button>
-              )}
-            </>
+          {c && admin && (
+            <button onClick={toggleConsumer} disabled={c.state === 'STOPPED'} title="Pause stops reading; events wait on the topic until resumed">
+              {c.state === 'PAUSED' ? '▶ Resume' : '❚❚ Pause'}
+            </button>
           )}
         </header>
 
         {consumer.error && !c && <div className="banner bad">Cannot reach the EDS server: {consumer.error}</div>}
         {c && !c.reachable && <div className="banner bad">Kafka at {c.bootstrapServers} is not answering: {c.error}</div>}
 
-        {view === 'dashboard' && <DashboardView lag={c?.lag ?? null} openSwipes={openSwipes} notify={notify} admin={admin} />}
+        {view === 'dashboard' && <DashboardView openSwipes={openSwipes} notify={notify} admin={admin} />}
         {view === 'swipes' && <SwipesView initial={filter} onFilter={setFilter} />}
         {view === 'cards' && <CardsView notify={notify} openSwipes={openSwipes} admin={admin} />}
         {view === 'generator' && <GeneratorView notify={notify} admin={admin} />}
         {view === 'users' && admin && <UsersView me={me} notify={notify} />}
         {view === 'account' && <AccountView me={me} />}
+
+        <footer className="statusbar">
+          <span className={`seg ${consumer.error ? '' : 'live'}`} title={`The consumer state is polled every ${POLL_MS / 1000} s; a hidden tab does not poll`}>
+            {consumer.error ? <span className="dot small bad" /> : <span className="live-dot" />}
+            live · every {POLL_MS / 1000} s
+          </span>
+          <span className="seg" title={updated?.toLocaleString()}>
+            {consumer.error ? <span className="bad-text">refresh failed: {consumer.error}</span> : updated ? `updated ${updated.toLocaleTimeString()}` : 'loading…'}
+          </span>
+          <button className="seg seg-btn" onClick={() => void consumer.refresh()} title="Refresh now">
+            ↻ refresh
+          </button>
+          <span className="seg" title={admin ? 'Pause/resume, cards, test events and logins are on for you' : 'Viewer: read-only'}>
+            {admin ? 'actions on' : 'read-only'}
+          </span>
+        </footer>
       </main>
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
+    </div>
+  )
+}
+
+const POLL_MS = 3000
+
+/** Small line icons (16 px grid, stroke = currentColor) for the consumer strip. */
+const ICONS: Record<string, ReactNode> = {
+  // Three brokers joined: Kafka.
+  kafka: (
+    <>
+      <circle cx="8" cy="3.5" r="1.8" />
+      <circle cx="3.5" cy="12" r="1.8" />
+      <circle cx="12.5" cy="12" r="1.8" />
+      <path d="M7.1 5.1L4.4 10.4M8.9 5.1l2.7 5.3M5.3 12h5.4" />
+    </>
+  ),
+  state: <path d="M2 8h2.5l2-4.5 3 9 2-4.5H14" />,
+  lag: (
+    <>
+      <circle cx="8" cy="8" r="5.8" />
+      <path d="M8 4.6V8l2.4 1.6" />
+    </>
+  ),
+  processed: <path d="M2.5 8.5l3.2 3.2L13.5 4" />,
+}
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="cl-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {ICONS[name]}
+    </svg>
+  )
+}
+
+/**
+ * The consumer, said once, inside the toolbar (Red Skull's cluster strip): where it reads from, then its state, lag
+ * and processed count; the details are in the tooltips.
+ */
+function ConsumerStrip({ c, error }: { c: ConsumerStatus | null; error: string | null }) {
+  const down = !!error && !c
+  const tone = !c ? (error ? 'bad' : 'idle') : !c.reachable ? 'bad' : c.state === 'RUNNING' ? 'ok' : 'warn'
+  return (
+    <div className={`cl-strip ${down ? 'down' : ''}`}>
+      <div className="cl-item cl-where" title={c ? `topic ${c.topic} · group ${c.groupId}\nKafka ${c.bootstrapServers}${c.error ? `\n${c.error}` : ''}` : (error ?? undefined)}>
+        <span className={`dot small ${tone}`} />
+        <Icon name="kafka" />
+        {down ? (
+          <span className="bad-text">EDS server unreachable</span>
+        ) : c ? (
+          <span className="cl-meta">
+            <b>{c.topic}</b>
+            <span className="hide-narrow">group {c.groupId}</span>
+          </span>
+        ) : (
+          <span className="muted">…</span>
+        )}
+      </div>
+      {c && (
+        <>
+          <div className={`cl-item ${tone}`} title={c.reachable ? 'Pause stops reading; events wait on the topic until resumed' : (c.error ?? undefined)}>
+            <Icon name="state" />
+            <b className="cl-num">{!c.reachable ? 'Kafka unreachable' : c.state === 'RUNNING' ? 'consuming' : c.state.toLowerCase()}</b>
+          </div>
+          <div className={`cl-item ${c.lag ? 'warn' : ''}`} title={c.partitions.map((p) => `partition ${p.partition}: lag ${count(p.lag)}`).join('\n') || 'Events on the topic not yet processed'}>
+            <Icon name="lag" />
+            <b className="cl-num">{count(c.lag)}</b>
+            <span className="cl-label">lag</span>
+          </div>
+          <div className="cl-item" title="Events processed since EDS started">
+            <Icon name="processed" />
+            <b className="cl-num">{count(c.processed)}</b>
+            <span className="cl-label">processed</span>
+          </div>
+        </>
+      )}
     </div>
   )
 }

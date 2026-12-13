@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Layout as in Red Skull: one toolbar with the page title and a consumer strip (topic and group, state, lag, processed), the Pause button on the right, and a status bar at the bottom (live polling, last update, refresh, actions on or read-only).
+- The sidebar keeps only the views and the signed-in session, now pinned to the bottom; the consumer box moved to the strip. Collapse with « or Ctrl+B (the [ key still works).
+- The dashboard drops its Consumer lag tile: lag is in the strip.
+
 ## 2.0.0 — 2026-12-13
 
 Major release: EDS moves from H2 to PostgreSQL from PGaas and runs in the kind cluster, with its Kafka in kind and
