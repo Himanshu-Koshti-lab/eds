@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 — 2026-12-13
+
+Minor release: the UI takes the Red Skull layout. No API, database or deploy changes.
 
 ### Changed
 - Layout as in Red Skull: one toolbar with the page title and a consumer strip (topic and group, state, lag, processed), the Pause button on the right, and a status bar at the bottom (live polling, last update, refresh, actions on or read-only).
