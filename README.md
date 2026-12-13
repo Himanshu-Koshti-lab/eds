@@ -7,19 +7,27 @@ React UI.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-- **Dashboard**: swipes, approved, rejected, rejection rate, consumer lag; swipes over time (approved vs rejected);
+- **Dashboard**: swipes, approved, rejected, rejection rate, active cards; swipes over time (approved vs rejected);
   rejections by reason (click one to see those swipes). Window: 15m · 1h · 6h · 24h · all. Refreshes every 2 s.
 - **Swipes**: every processed event, newest first, filtered by outcome, reason, card or last four digits; live.
 - **Cards**: known cards with their swipe counts; change a card's status (block it, report it lost…) or limit and
   watch its swipes get rejected.
 - **Test generator** (development): a steady stream of events at N/s with a share built to be rejected, or one
   event of a chosen kind.
-- Pause / resume the consumer from the top bar.
+- **Layout as in Red Skull**: a toolbar with the page title and a consumer strip (topic · group, state, lag,
+  processed) and Pause / Resume; the sidebar holds the views with the signed-in session pinned to the bottom
+  (collapse with « or Ctrl+B); a status bar shows live polling, the last update and whether actions are on.
 - **Sign-in** with two roles, **admin** and **viewer** (read-only), and a one-click dev login: see
   [docs/security.md](docs/security.md).
 
 Stack: Spring Boot 4.2 (Java 25, Spring Kafka, Spring Data JPA, Flyway, PostgreSQL) + React 19 / Vite 8 / TypeScript, the same
 design system as Hawkeye.
+
+| Swipes | Cards |
+|---|---|
+| ![Swipes](docs/screenshots/swipes.png) | ![Cards](docs/screenshots/cards.png) |
+| **Test generator** | **Users** (admin) |
+| ![Test generator](docs/screenshots/generator.png) | ![Users](docs/screenshots/users.png) |
 
 ## Run it
 
