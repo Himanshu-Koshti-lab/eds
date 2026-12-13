@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ConsumerStatus, Me } from '../api'
-import { count } from '../format'
+import type { Me } from '../api'
 import { ThemeSwitch, ThemeToggle } from '../theme'
 
 export type View = 'dashboard' | 'swipes' | 'cards' | 'generator' | 'users' | 'account'
@@ -37,22 +36,11 @@ function initiallyCollapsed() {
   }
 }
 
-/** Left rail: brand, views, the consumer's state, theme. Collapses to icons (button or the [ key). */
-export default function Sidebar({
-  view,
-  onView,
-  consumer,
-  consumerError,
-  me,
-  onSignOut,
-}: {
-  view: View
-  onView: (v: View) => void
-  consumer: ConsumerStatus | null
-  consumerError: string | null
-  me: Me
-  onSignOut: () => void
-}) {
+/**
+ * Left rail, as in Red Skull: brand, views, and the signed-in session pinned to the bottom. The consumer's state lives
+ * in the header strip, said once. Collapses to icons with the « button, Ctrl+B (⌘B) or the [ key.
+ */
+export default function Sidebar({ view, onView, me, onSignOut }: { view: View; onView: (v: View) => void; me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
   const [collapsed, setCollapsed] = useState(initiallyCollapsed)
   const toggle = () =>
@@ -67,6 +55,11 @@ export default function Sidebar({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        toggle()
+        return
+      }
       const t = e.target as HTMLElement
       if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, select, [contenteditable]')) return
       toggle()
@@ -74,8 +67,6 @@ export default function Sidebar({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-
-  const tone = !consumer ? (consumerError ? 'bad' : 'none') : !consumer.reachable ? 'bad' : consumer.state === 'RUNNING' ? 'ok' : 'warn'
 
   return (
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Sidebar">
@@ -90,9 +81,9 @@ export default function Sidebar({
           onClick={toggle}
           aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={`${collapsed ? 'Expand' : 'Collapse'} sidebar  [`}
+          title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)`}
         >
-          <Chevron left={!collapsed} />
+          {collapsed ? '»' : '«'}
         </button>
       </div>
 
@@ -121,22 +112,7 @@ export default function Sidebar({
         ))}
       </div>
 
-      <div className="sb-foot">
-        <div className="consumer-box" title={consumer?.error ?? consumerError ?? undefined}>
-          <div className="row">
-            <span className={`dot ${tone}`} />
-            <span className="strong">Consumer</span>
-            <span className="v">{consumer ? (consumer.reachable ? consumer.state.toLowerCase() : 'kafka down') : consumerError ? 'unreachable' : '…'}</span>
-          </div>
-          <div className="row">
-            <span className="k">lag</span>
-            <span className="v">{count(consumer?.lag)}</span>
-          </div>
-          <div className="row">
-            <span className="k">processed</span>
-            <span className="v" title="Since EDS started">{count(consumer?.processed)}</span>
-          </div>
-        </div>
+      <div className="sb-session">
         <div className="sb-user" title={collapsed ? `${me.username} (${me.role})` : undefined}>
           <span className="avatar">{me.username.slice(0, 1).toUpperCase()}</span>
           <div className="sb-user-main">
@@ -161,12 +137,3 @@ export default function Sidebar({
   )
 }
 
-function Chevron({ left }: { left: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="16" rx="2.5" />
-      <path d="M9 4v16" />
-      <path d={left ? 'M16 10l-2 2 2 2' : 'M13 10l2 2-2 2'} />
-    </svg>
-  )
-}

@@ -19,7 +19,7 @@ function initialRange() {
   return RANGES.find(([m]) => String(m) === r)?.[0] ?? 60
 }
 
-export default function DashboardView({ lag, openSwipes, notify, admin }: { lag: number | null; openSwipes: (f: Partial<SwipeFilter>) => void; notify: Notify; admin: boolean }) {
+export default function DashboardView({ openSwipes, notify, admin }: { openSwipes: (f: Partial<SwipeFilter>) => void; notify: Notify; admin: boolean }) {
   const [range, setRange] = useState(initialRange)
   const [asTable, setAsTable] = useState(false)
   const [clearing, setClearing] = useState(false)
@@ -63,7 +63,6 @@ export default function DashboardView({ lag, openSwipes, notify, admin }: { lag:
           <Stat label="Rejected" value={s ? count(s.rejected) : '—'} sub={s ? `${s.reasons.length} distinct reason${s.reasons.length === 1 ? '' : 's'}` : ' '} tone={s && s.rejected > 0 ? 'bad' : ''} />
           <Stat label="Rejection rate" value={s ? (s.total ? percent(s.rejectionRate) : '—') : '—'} sub="rejected / all swipes" />
           <Stat label="Active cards" value={s ? `${s.activeCards} / ${s.cards}` : '—'} sub="ACTIVE status" />
-          <Stat label="Consumer lag" value={count(lag)} sub="events not yet processed" tone={lag && lag > 1000 ? 'bad' : ''} />
         </section>
 
         <div className="grid-2">
