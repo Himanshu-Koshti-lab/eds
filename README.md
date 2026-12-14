@@ -29,6 +29,8 @@ design system as Hawkeye.
 | **Test generator** | **Users** (admin) |
 | ![Test generator](docs/screenshots/generator.png) | ![Users](docs/screenshots/users.png) |
 
+See all 9 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+
 ## Run it
 
 Needs Java 25, Node 24, Docker, and the local kind cluster with PGaas. EDS uses the local 3-broker Kafka from the
