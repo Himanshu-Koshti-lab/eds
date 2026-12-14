@@ -1,0 +1,49 @@
+# event-data-service — Screenshots
+
+All screenshots from the `screenshots/` folder, in file order.
+
+- [Cards](#cards)
+- [Dashboard](#dashboard)
+- [Generator](#generator)
+- [Layout after swipes](#layout-after-swipes)
+- [Layout after](#layout-after)
+- [Layout before](#layout-before)
+- [Login](#login)
+- [Swipes](#swipes)
+- [Users](#users)
+
+## Cards
+
+![Cards](screenshots/cards.png)
+
+## Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+## Generator
+
+![Generator](screenshots/generator.png)
+
+## Layout after swipes
+
+![Layout after swipes](screenshots/layout-after-swipes.png)
+
+## Layout after
+
+![Layout after](screenshots/layout-after.png)
+
+## Layout before
+
+![Layout before](screenshots/layout-before.png)
+
+## Login
+
+![Login](screenshots/login.png)
+
+## Swipes
+
+![Swipes](screenshots/swipes.png)
+
+## Users
+
+![Users](screenshots/users.png)
