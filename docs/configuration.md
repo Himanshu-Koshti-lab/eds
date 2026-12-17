@@ -20,6 +20,11 @@ Environment variables (defaults in `backend/src/main/resources/application.yml`)
 | `EDS_SESSION_IDLE_MINUTES` | `60` | session ends after this long without requests |
 | `EDS_SESSION_MAX_HOURS` | `12` | … or this long after sign-in |
 | `EDS_SECURE_COOKIE` | `false` | mark the session cookie Secure (behind an HTTPS proxy) |
+| `EDS_HEIMDALL_CLIENT_SECRET` | empty (off) | EDS's client secret at Heimdall. Set = **Sign in with Heimdall** next to passwords ([security.md](security.md#sign-in-with-heimdall)). In kind from the optional Secret `eds-heimdall` (`make heimdall-secret`) |
+| `EDS_HEIMDALL_CLIENT_ID` | `eds` | EDS's client id at Heimdall |
+| `HEIMDALL_ISSUER` | `http://localhost:8196` | Heimdall's address as browsers see it, and the `iss` of its tokens |
+| `HEIMDALL_URL` | the issuer | where EDS itself reaches Heimdall for tokens and keys (kind: `http://heimdall.infra-dev.svc.cluster.local:8096`) |
+| `EDS_HEIMDALL_ADMINS` / `EDS_HEIMDALL_VIEWERS` | empty | Heimdall account ids (`sub`), comma-separated, that sign in as admin / viewer. Other accounts are refused |
 | `EDS_DEV_LOGIN` | `false` | one-click logins on the sign-in page (`make backend` and docker compose set `true`); development only |
 
 `scripts/pgaas-db.sh` reads `EDS_NS` (default `product-dev`), `PGAAS_NS` (`infra-dev`) and `PGAAS_LOCAL_PORT`

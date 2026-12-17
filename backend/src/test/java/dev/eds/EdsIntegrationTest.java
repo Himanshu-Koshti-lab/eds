@@ -1,6 +1,7 @@
 package dev.eds;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
@@ -17,7 +18,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import dev.eds.auth.Role;
+import dev.eds.auth.UserStore;
 import dev.eds.card.TestCards;
+import dev.eds.web.HttpProblem;
 import dev.eds.generator.Scenario;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -58,7 +62,26 @@ class EdsIntegrationTest {
 	@Autowired
 	KafkaTemplate<String, String> kafka;
 
+	@Autowired
+	UserStore users;
+
 	private ApiClient admin;
+
+	@Test
+	void heimdallAccountsGetALoginWithoutAPassword() {
+		String name = users.heimdallSignIn("sub-rhea", "Rhea.Winter@admin.com", "rhea", Role.admin);
+		assertThat(name).isEqualTo("rhea.winter@admin.com");
+		assertThat(users.isHeimdall(name)).isTrue();
+		assertThat(users.verify(name, "!")).isEmpty(); // no password matches, not even the marker
+		assertThatThrownBy(() -> users.setPassword(name, "a-long-enough-password")).isInstanceOf(HttpProblem.class);
+		// The role follows the lists at every sign-in; the name stays.
+		assertThat(users.heimdallSignIn("sub-rhea", "other@admin.com", null, Role.viewer)).isEqualTo(name);
+		assertThat(users.role(name)).contains(Role.viewer);
+		// A password login keeps its name.
+		assertThatThrownBy(() -> users.heimdallSignIn("sub-x", "admin", null, Role.viewer)).isInstanceOf(HttpProblem.class);
+		users.forgetHeimdall("sub-rhea");
+		assertThat(users.exists(name)).isFalse();
+	}
 
 	private JsonNode get(String path) throws Exception {
 		var res = admin.get(path);

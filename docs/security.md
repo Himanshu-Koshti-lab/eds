@@ -33,6 +33,28 @@ sign-in, but only while each password still matches. `make backend` and docker c
 `admin` / `admin-dev-password` and `viewer` / `viewer-dev-password`. **Development only**: never turn it on where
 others can reach EDS.
 
+## Sign in with Heimdall
+
+With `EDS_HEIMDALL_CLIENT_SECRET` set, the sign-in page also offers **Sign in with Heimdall** (OpenID Connect,
+authorization code with PKCE, via Spring Security `oauth2Login`; Spring checks the ID token's RS256 signature, issuer,
+audience, nonce and expiry). Passwords keep working.
+
+- The role comes from the Heimdall account id (`sub`): `EDS_HEIMDALL_ADMINS` → admin, `EDS_HEIMDALL_VIEWERS` → viewer.
+  Any other account is refused, and the sign-in page shows its id for an admin to add. Taking an id off the lists
+  removes its login at its next attempt; until then its sessions run out as usual.
+- The first sign-in creates a login named after the account's email, marked as a Heimdall login (`heimdall_sub`), with
+  no password (`password_hash` is `!`, which no bcrypt check matches). Its role is set again from the lists at every
+  sign-in, so the Users page shows it with a *Heimdall* tag and no role or password controls. If a password login
+  already has that name, the Heimdall sign-in is refused.
+- After the sign-in the user gets an ordinary `EDS_SESSION` (SameSite=Lax for this one, since it is set at the end of a
+  navigation that started at Heimdall). Spring's HTTP session (`EDS_OIDC`) only holds the sign-in while the browser
+  is at Heimdall and is dropped afterwards.
+- Sign out ends only the EDS session; Heimdall asks "Continue as …?" next time.
+
+Setup: register a confidential app `eds` at Heimdall (My apps) with the redirect URIs
+`http://localhost:8197/login/oauth2/code/heimdall` (kind), `http://localhost:8097/...` and `http://localhost:5175/...`
+(local), then `make heimdall-secret`.
+
 ## How it works
 
 - **Passwords**: bcrypt (cost 12), 12 to 72 bytes. Five wrong passwords in a row lock a login for 15 minutes;

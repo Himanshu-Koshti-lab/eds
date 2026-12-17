@@ -1,4 +1,4 @@
-.PHONY: kafka kafka-ready backend frontend build run test image up down kind-load pgaas-token check-token ers-key deploy status port-forward undeploy clean
+.PHONY: kafka kafka-ready backend frontend build run test image up down kind-load pgaas-token check-token heimdall-secret ers-key deploy status port-forward undeploy clean
 
 # Recipes use bash: `source` and /dev/tcp in scripts/pgaas-db.sh.
 SHELL := /bin/bash
@@ -21,8 +21,14 @@ DEV_JVM_ARGS ?= -Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss51
 ## Development logins, shown on the sign-in page for one-click sign-in (EDS_DEV_LOGIN). Created on first start.
 DEV_LOGINS ?= EDS_DEV_LOGIN=true EDS_ADMIN_PASSWORD=admin-dev-password EDS_VIEWER_PASSWORD=viewer-dev-password
 
+## "Sign in with Heimdall" works locally too when kind has the client secret (make heimdall-secret) and Heimdall's
+## port-forward (8196) runs; the same dev admin and viewer as in kind, by their Heimdall id.
+HEIMDALL_SECRET = $$(kubectl -n $(NS) get secret eds-heimdall -o jsonpath='{.data.EDS_HEIMDALL_CLIENT_SECRET}' 2>/dev/null | base64 -d 2>/dev/null)
+HEIMDALL_ENV    = EDS_HEIMDALL_CLIENT_SECRET="$(HEIMDALL_SECRET)" \
+                  EDS_HEIMDALL_ADMINS=d2e88d69-8c14-4b96-957a-c94d840352c0 EDS_HEIMDALL_VIEWERS=a0b7e4d5-2335-4c35-b15c-18c3fea6a62c
+
 backend:
-	source scripts/pgaas-db.sh && cd backend && MAVEN_OPTS="$(DEV_MAVEN_OPTS)" EDS_DEV_GENERATOR=true $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
+	source scripts/pgaas-db.sh && cd backend && $(HEIMDALL_ENV) MAVEN_OPTS="$(DEV_MAVEN_OPTS)" EDS_DEV_GENERATOR=true $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
 
 frontend:
 	cd frontend && npm install && npm run dev
@@ -83,6 +89,15 @@ pgaas-token:
 	  test -n "$$token" || { echo "no token given"; exit 1; }; \
 	  kubectl -n $(NS) create secret generic eds-pgaas-token --from-literal=PGAAS_TOKEN="$$token" \
 	    --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "secret/eds-pgaas-token saved"
+	@kubectl -n $(NS) rollout restart deploy/eds >/dev/null 2>&1 || true
+
+## The client secret Heimdall showed once when the app "eds" was registered (Heimdall → My apps).
+heimdall-secret:
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
+	@printf "Heimdall client secret for eds: "; stty -echo 2>/dev/null; read secret; stty echo 2>/dev/null; echo; \
+	  test -n "$$secret" || { echo "no secret given"; exit 1; }; \
+	  kubectl -n $(NS) create secret generic eds-heimdall --from-literal=EDS_HEIMDALL_CLIENT_SECRET="$$secret" \
+	    --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "secret/eds-heimdall saved"
 	@kubectl -n $(NS) rollout restart deploy/eds >/dev/null 2>&1 || true
 
 check-token:

@@ -1,6 +1,13 @@
 server:
   port: ${PORT:8097}
   shutdown: graceful
+  # Spring's HTTP session only holds a Heimdall sign-in in progress (EDS sessions are EDS_SESSION). Its own name, so
+  # it does not clash with the other apps on localhost (cookies ignore ports).
+  servlet:
+    session:
+      cookie:
+        name: EDS_OIDC
+        same-site: lax
 
 spring:
   application:
@@ -67,6 +74,15 @@ eds:
     # DEVELOPMENT ONLY: the login page lists the seeded admin and viewer with their passwords (while those still
     # match) for one-click sign-in. `make backend` and docker compose turn it on. Never where others can reach EDS.
     dev-login: ${EDS_DEV_LOGIN:false}
+  # Sign in with Heimdall (OpenID Connect), next to the password login: on when the client secret is set. Roles by
+  # Heimdall account id (sub), comma-separated; accounts on neither list are refused. See docs/configuration.md.
+  heimdall:
+    issuer: ${HEIMDALL_ISSUER:http://localhost:8196}
+    url: ${HEIMDALL_URL:}
+    client-id: ${EDS_HEIMDALL_CLIENT_ID:eds}
+    client-secret: ${EDS_HEIMDALL_CLIENT_SECRET:}
+    admins: ${EDS_HEIMDALL_ADMINS:}
+    viewers: ${EDS_HEIMDALL_VIEWERS:}
   # Approved swipes go to card-swipes-approved, as the event card-swipe-approved EDS is registered for in ERS
   # (a DIRECT producer registration). Without EDS_ERS_KEY, or while ERS does not say approved, nothing is published:
   # approved swipes wait in the outbox (the swipe table) and go out once it is.

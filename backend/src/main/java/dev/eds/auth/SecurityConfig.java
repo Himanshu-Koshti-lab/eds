@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
+import dev.eds.config.EdsProperties;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -26,7 +27,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain api(HttpSecurity http, SessionStore sessions) throws Exception {
+	SecurityFilterChain api(HttpSecurity http, SessionStore sessions, UserStore users, HeimdallProperties heimdall,
+			EdsProperties props) throws Exception {
 		http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(c -> c.spa())
 			.formLogin(AbstractHttpConfigurer::disable)
@@ -43,7 +45,7 @@ public class SecurityConfig {
 			.addFilterBefore(new SessionAuthenticationFilter(sessions), AnonymousAuthenticationFilter.class)
 			.authorizeHttpRequests(a -> a
 				.requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout",
-						"/api/auth/dev-accounts")
+						"/api/auth/dev-accounts", "/api/auth/options")
 				.permitAll()
 				.requestMatchers("/actuator/health", "/actuator/health/**")
 				.permitAll()
@@ -58,6 +60,15 @@ public class SecurityConfig {
 				.hasRole("ADMIN")
 				.anyRequest()
 				.permitAll());
+		if (heimdall.enabled()) {
+			// "Sign in with Heimdall": GET /oauth2/authorization/heimdall starts it, Heimdall comes back to
+			// /login/oauth2/code/heimdall; the user lands on / with an EDS session, or on /?signin=... when it did not work.
+			http.oauth2Login(o -> o.loginPage("/")
+				.clientRegistrationRepository(HeimdallSignIn.registrations(heimdall))
+				.userInfoEndpoint(u -> u.oidcUserService(HeimdallSignIn.users(heimdall)))
+				.successHandler(HeimdallSignIn.success(heimdall, users, sessions, props))
+				.failureHandler(HeimdallSignIn.failure(users)));
+		}
 		return http.build();
 	}
 
