@@ -10,8 +10,10 @@ Everything except the sign-in endpoints and `/actuator/health` needs a session (
 |---|---|---|
 | GET | `/api/auth/challenge` | RSA public key + single-use nonce for encrypting passwords |
 | POST | `/api/auth/login` | `{username, credential}`: credential = base64 RSA-OAEP(nonce + "\n" + password); sets the session cookie |
+| GET | `/api/auth/options` | `{heimdall}`: whether "Sign in with Heimdall" is on |
+| GET | `/oauth2/authorization/heimdall` | starts Sign in with Heimdall (redirect); back on `/`, or `/?signin=not-allowed&sub=…`, `name-taken`, `cancelled`, `failed` |
 | POST | `/api/auth/logout` | |
-| GET | `/api/auth/me` | `{username, role}` |
+| GET | `/api/auth/me` | `{username, role, provider}`; provider `password` or `heimdall` |
 | POST | `/api/auth/password` | `{current, next}`, both encrypted under one challenge |
 | GET | `/api/auth/dev-accounts` | dev logins (404 unless `EDS_DEV_LOGIN=true`) |
 | GET | `/api/users` | admin: logins |

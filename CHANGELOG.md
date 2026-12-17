@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Sign in with Heimdall** next to the password login (OpenID Connect, Spring Security oauth2Login, PKCE). On when
+  `EDS_HEIMDALL_CLIENT_SECRET` is set. Roles by Heimdall account id (`EDS_HEIMDALL_ADMINS` / `_VIEWERS`); other
+  accounts are refused with their id shown. The first sign-in creates a passwordless login named after the email
+  (migration: `app_user.heimdall_sub`, usernames up to 254 characters); the Users page tags it *Heimdall*.
+  `GET /api/auth/options`, `provider` in `/api/auth/me`, optional Secret `eds-heimdall`, `make heimdall-secret`.
+
 ## 3.0.0 — 2026-12-13
 
 Major release: EDS publishes every swipe it approves to `card-swipes-approved`, the start of the EDS → Falcon chain, and no longer loses swipes while its database is down.
