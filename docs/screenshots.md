@@ -9,6 +9,7 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Layout after](#layout-after)
 - [Layout before](#layout-before)
 - [Login](#login)
+- [Profile menu](#profile-menu)
 - [Swipes](#swipes)
 - [Users](#users)
 
@@ -39,6 +40,10 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Login
 
 ![Login](screenshots/login.png)
+
+## Profile menu
+
+![Profile menu](screenshots/profile-menu.png)
 
 ## Swipes
 

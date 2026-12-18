@@ -15,8 +15,8 @@ React UI.
 - **Test generator** (development): a steady stream of events at N/s with a share built to be rejected, or one
   event of a chosen kind.
 - **Layout as in Red Skull**: a toolbar with the page title and a consumer strip (topic · group, state, lag,
-  processed) and Pause / Resume; the sidebar holds the views with the signed-in session pinned to the bottom
-  (collapse with « or Ctrl+B); a status bar shows live polling, the last update and whether actions are on.
+  processed) and Pause / Resume; the sidebar holds the views (collapse with « or Ctrl+B) and your
+  avatar at the top right opens the profile menu (theme, change password, sign out); a status bar shows live polling, the last update and whether actions are on.
 - **Sign-in** with two roles, **admin** and **viewer** (read-only), and a one-click dev login: see
   [docs/security.md](docs/security.md).
 

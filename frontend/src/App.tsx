@@ -7,6 +7,7 @@ import DashboardView from './components/DashboardView'
 import GeneratorView from './components/GeneratorView'
 import Sidebar, { TITLES, type View } from './components/Sidebar'
 import Login from './components/Login'
+import UserMenu from './components/UserMenu'
 import SwipesView, { type SwipeFilter } from './components/SwipesView'
 import { AccountView, UsersView } from './components/UsersView'
 import { Toast, type Notify } from './components/ui'
@@ -113,7 +114,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
   return (
     <div className="shell">
-      <Sidebar view={view} onView={setView} me={me} onSignOut={onSignOut} />
+      <Sidebar view={view} onView={setView} me={me} />
       <main className="workspace">
         {/* One toolbar, as in Red Skull: where you are, how the consumer is doing, the action. */}
         <header className="topbar">
@@ -127,6 +128,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {c.state === 'PAUSED' ? '▶ Resume' : '❚❚ Pause'}
             </button>
           )}
+          <UserMenu me={me} onAccount={() => setView('account')} onSignOut={onSignOut} />
         </header>
 
         {consumer.error && !c && <div className="banner bad">Cannot reach the EDS server: {consumer.error}</div>}
