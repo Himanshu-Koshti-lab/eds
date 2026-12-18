@@ -1,8 +1,8 @@
 # Changelog
 
-## 3.3.0 — 2026-12-18
+## 4.0.0 — 2026-12-18
 
-### Removed
+### Breaking
 - **The test generator moved to Hawkeye.** The *Test generator* screen, `/api/dev/generator/*` and `EDS_DEV_GENERATOR`
   are gone. Test card swipes now come from Hawkeye's **Generate Events** (sidebar → Producer, preset *Card swipe (EDS)*,
   topic `card-swipes`): the same 13 scenarios, the same test cards and the same record key (a hash of the card number),
@@ -17,8 +17,12 @@
   login on for a local run.
 
 ### Upgrading
-- Drop `EDS_DEV_GENERATOR` from your environment (it is ignored now). In kind, Hawkeye's dev overlay turns on
-  `HAWKEYE_GENERATOR`.
+- Drop `EDS_DEV_GENERATOR` from your environment (it is ignored now). For test events use Hawkeye 1.0.0's **Generate
+  Events**; in kind, Hawkeye's dev overlay turns on `HAWKEYE_GENERATOR`.
+- Scripts that called `/api/dev/generator/*` get 404 now: produce to `card-swipes` directly, or call Hawkeye's
+  `/api/clusters/{id}/generator`.
+- Sign in with a password or Heimdall: the sign-in page no longer lists the dev logins. For the old one-click list on a
+  local run, set `EDS_DEV_LOGIN=true`.
 
 ## 3.2.0 — 2026-12-18
 
