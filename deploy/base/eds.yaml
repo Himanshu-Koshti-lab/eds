@@ -16,7 +16,7 @@ metadata:
   name: eds
   labels: {app.kubernetes.io/name: eds, app.kubernetes.io/part-of: eds}
 spec:
-  # One replica: the sign-in challenge keys and the test generator live in the pod's memory. The data is in
+  # One replica: the sign-in challenge keys live in the pod's memory. The data is in
   # PostgreSQL and Kafka offsets are committed, so a restart loses nothing.
   replicas: 1
   selector:
@@ -74,7 +74,7 @@ spec:
             capabilities: {drop: [ALL]}
       containers:
         - name: eds
-          image: eds:3.2.0                   # the release version: bumped with backend/pom.xml
+          image: eds:3.3.0                   # the release version: bumped with backend/pom.xml
           imagePullPolicy: IfNotPresent      # loaded into kind by `make deploy`, not pulled from a registry
           ports:
             - name: http

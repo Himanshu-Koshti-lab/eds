@@ -4,7 +4,6 @@ import { count, errorText } from './format'
 import { readQuery, usePoll, writeQuery } from './hooks'
 import CardsView from './components/CardsView'
 import DashboardView from './components/DashboardView'
-import GeneratorView from './components/GeneratorView'
 import Sidebar, { TITLES, type View } from './components/Sidebar'
 import Login from './components/Login'
 import UserMenu from './components/UserMenu'
@@ -12,7 +11,7 @@ import SwipesView, { type SwipeFilter } from './components/SwipesView'
 import { AccountView, UsersView } from './components/UsersView'
 import { Toast, type Notify } from './components/ui'
 
-const VIEWS: View[] = ['dashboard', 'swipes', 'cards', 'generator', 'users', 'account']
+const VIEWS: View[] = ['dashboard', 'swipes', 'cards', 'users', 'account']
 
 function filterFromQuery(): SwipeFilter {
   const o = readQuery('outcome')
@@ -143,7 +142,6 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         {view === 'dashboard' && <DashboardView openSwipes={openSwipes} notify={notify} admin={admin} />}
         {view === 'swipes' && <SwipesView initial={filter} onFilter={setFilter} />}
         {view === 'cards' && <CardsView notify={notify} openSwipes={openSwipes} admin={admin} />}
-        {view === 'generator' && <GeneratorView notify={notify} admin={admin} />}
         {view === 'users' && admin && <UsersView me={me} notify={notify} />}
         {view === 'account' && <AccountView me={me} />}
 

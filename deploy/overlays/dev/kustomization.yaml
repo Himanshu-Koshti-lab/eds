@@ -30,7 +30,7 @@ patches:
                 env:
                   - {name: PGAAS_ENV, value: dev}
                   - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}
-  # The dev Kafka in infra-dev, run by Strimzi (Hawkeye repo, deploy/base/kafka.yaml). Dev also gets the test generator and one-click dev login.
+  # The dev Kafka in infra-dev, run by Strimzi (Hawkeye repo, deploy/base/kafka.yaml). Dev also gets one-click dev login. Test events come from Hawkeye's Generate Events.
   - target: {kind: Deployment, name: eds}
     patch: |-
       apiVersion: apps/v1
@@ -44,7 +44,6 @@ patches:
                 env:
                   - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-kafka-bootstrap.infra-dev.svc:9092"}
                   - {name: ERS_URL, value: "http://ers.product-dev.svc.cluster.local:8098"}
-                  - {name: EDS_DEV_GENERATOR, value: "true"}
                   - {name: EDS_DEV_LOGIN, value: "true"}
                   # Sign in with Heimdall: the issuer browsers use (its port-forward) and its in-cluster address.
                   - {name: HEIMDALL_ISSUER, value: "http://localhost:8196"}

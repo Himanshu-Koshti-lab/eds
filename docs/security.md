@@ -8,11 +8,10 @@ EDS has its own logins, kept in its PostgreSQL database, with the same design as
 
 | | viewer | admin |
 |---|:-:|:-:|
-| Dashboard, swipes, cards, consumer status, generator status | ✓ | ✓ |
+| Dashboard, swipes, cards, consumer status | ✓ | ✓ |
 | Change a card's status or limit, add cards | | ✓ |
 | Clear swipe history | | ✓ |
 | Pause / resume the consumer | | ✓ |
-| Start / stop the generator, send test events | | ✓ |
 | Manage logins (add, role, reset password, delete) | | ✓ |
 | Change your own password | ✓ | ✓ |
 

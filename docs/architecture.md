@@ -9,15 +9,15 @@ Kafka topic card-swipes ──► SwipeListener (1 thread per partition, group "
                                  ▼
                          PostgreSQL (PGaas): swipe, card tables ◄── StatsService / SwipeService / CardService ◄── REST /api ◄── React UI
                                                                                                      ▲
-                       GeneratorService (dev) ──► KafkaTemplate ──► card-swipes                      │
+      (test events: Hawkeye's Generate Events ──► card-swipes)                                        │
                        ConsumerService ──► Kafka Admin (lag), listener registry (pause/resume) ──────┘
 ```
 
 - **One record = one transaction**: check the Kafka position was not processed yet, parse, validate, insert the swipe.
   Offsets are committed by Spring Kafka after the records are processed, so a crash re-reads a few records, and the
   unique Kafka position makes that harmless.
-- **The topic** is created at start-up when missing (3 partitions, replication 3 by default). The test generator keys
-  records by a hash of the card number, so one card's swipes stay on one partition, in order.
+- **The topic** is created at start-up when missing (3 partitions, replication 3 by default). Producers should key
+  records by a hash of the card number (Hawkeye's Generate Events does), so one card's swipes stay on one partition, in order.
 - **Stats are computed from the swipe table** (grouped counts), not kept as counters, so they are always consistent with
   the rows and can be cut by any time window. `processed_minute` (minutes since the epoch) makes the timeline a
   plain `GROUP BY` without database-specific date functions.

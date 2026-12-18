@@ -4,7 +4,6 @@ All screenshots from the `screenshots/` folder, in file order.
 
 - [Cards](#cards)
 - [Dashboard](#dashboard)
-- [Generator](#generator)
 - [Layout after swipes](#layout-after-swipes)
 - [Layout after](#layout-after)
 - [Layout before](#layout-before)
@@ -20,10 +19,6 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Dashboard
 
 ![Dashboard](screenshots/dashboard.png)
-
-## Generator
-
-![Generator](screenshots/generator.png)
 
 ## Layout after swipes
 

@@ -161,7 +161,7 @@ function AddLogin({ onClose, onDone }: { onClose: () => void; onDone: (name: str
           Role
           <select value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={pending}>
             <option value="viewer">viewer: read-only</option>
-            <option value="admin">admin: also cards, generator, consumer, logins</option>
+            <option value="admin">admin: also cards, consumer, logins</option>
           </select>
         </label>
         {error && <div className="banner bad">{error}</div>}
