@@ -14,8 +14,7 @@ services:
       - SPRING_DATASOURCE_URL
       - SPRING_DATASOURCE_USERNAME
       - SPRING_DATASOURCE_PASSWORD
-      # Local development stack: the test generator is on; dev profile (quick login off).
-      - EDS_DEV_GENERATOR=true
+      # Local development stack: dev profile (quick login off).
       - SPRING_PROFILES_ACTIVE=dev
       - EDS_ADMIN_PASSWORD=admin-dev-password
       - EDS_VIEWER_PASSWORD=viewer-dev-password

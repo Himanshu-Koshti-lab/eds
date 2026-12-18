@@ -12,8 +12,8 @@ React UI.
 - **Swipes**: every processed event, newest first, filtered by outcome, reason, card or last four digits; live.
 - **Cards**: known cards with their swipe counts; change a card's status (block it, report it lost…) or limit and
   watch its swipes get rejected.
-- **Test generator** (development): a steady stream of events at N/s with a share built to be rejected, or one
-  event of a chosen kind.
+- **Test events** come from [Hawkeye](https://github.com/Himanshu-Koshti-lab/hawkeye)'s **Generate Events** (preset
+  *Card swipe (EDS)*): a steady stream at N/s with a share built to be rejected, or N events of one kind.
 - **Layout as in Red Skull**: a toolbar with the page title and a consumer strip (topic · group, state, lag,
   processed) and Pause / Resume; the sidebar holds the views (collapse with « or Ctrl+B) and your
   avatar at the top right opens the profile menu (theme, change password, sign out); a status bar shows live polling, the last update and whether actions are on.
@@ -26,10 +26,10 @@ design system as Hawkeye.
 | Swipes | Cards |
 |---|---|
 | ![Swipes](docs/screenshots/swipes.png) | ![Cards](docs/screenshots/cards.png) |
-| **Test generator** | **Users** (admin) |
-| ![Test generator](docs/screenshots/generator.png) | ![Users](docs/screenshots/users.png) |
+| **Users** (admin) | |
+| ![Users](docs/screenshots/users.png) | |
 
-See all 9 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+See all 8 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 
@@ -50,12 +50,13 @@ Then, for development on your machine against the same database (`scripts/pgaas-
 and port-forwards PGaas's PostgreSQL to localhost:15432):
 
 ```sh
-make backend     # API on :8097, test generator on
+make backend     # API on :8097
 make frontend    # UI on http://localhost:5175
 ```
 
 Sign in with the dev profile's logins (`admin` / `admin-dev-password`, `viewer` /
-`viewer-dev-password`), then **Test generator → Start**, and watch the dashboard.
+`viewer-dev-password`). For events, start a stream in Hawkeye (**Producer → Generate Events**, preset *Card swipe
+(EDS)*, topic `card-swipes`) and watch the dashboard.
 
 Or as one jar (`make build && make run`, http://localhost:8097), or in Docker (`make up` / `make down`), both on the
 same PGaas database. `make test` runs the backend tests (one starts its own Kafka and PostgreSQL in Docker) and the

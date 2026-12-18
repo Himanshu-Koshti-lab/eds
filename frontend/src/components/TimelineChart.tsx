@@ -59,7 +59,7 @@ export default function TimelineChart({ data }: { data: Timeline }) {
 
   return (
     <div className="chart" ref={ref}>
-      {total === 0 && <div className="chart-empty">No swipes in this window yet. Start the test generator, or send events to the topic.</div>}
+      {total === 0 && <div className="chart-empty">No swipes in this window yet. Send events to the topic, e.g. with Hawkeye's Generate Events.</div>}
       {total > 0 && (
         <svg
           width={width}

@@ -22,6 +22,7 @@ import dev.eds.auth.Role;
 import dev.eds.auth.UserStore;
 import dev.eds.card.TestCards;
 import dev.eds.web.HttpProblem;
+import dev.eds.generator.EventFactory;
 import dev.eds.generator.Scenario;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -48,7 +49,6 @@ class EdsIntegrationTest {
 		r.add("spring.datasource.username", POSTGRES::getUsername);
 		r.add("spring.datasource.password", POSTGRES::getPassword);
 		r.add("eds.topic.replication-factor", () -> "1");
-		r.add("eds.generator.enabled", () -> "true");
 		r.add("eds.auth.admin-password", () -> ADMIN_PASSWORD);
 		r.add("eds.auth.viewer-password", () -> VIEWER_PASSWORD);
 	}
@@ -106,10 +106,12 @@ class EdsIntegrationTest {
 		kafka.send("card-swipes", "k1", good);
 		kafka.send("card-swipes", "k1", good); // same eventId again
 		kafka.send("card-swipes", "k2", "{broken");
-		// Every kind of rejection through the generator.
+		// Every kind of rejection, built as Hawkeye's Generate Events builds them.
+		var events = new EventFactory(json, java.time.Clock.systemUTC());
 		for (Scenario s : Scenario.values()) {
 			if (s != Scenario.VALID && s != Scenario.DUPLICATE_EVENT) {
-				assertThat(post("/api/dev/generator/send?scenario=" + s)).isEqualTo(200);
+				var e = events.build(s);
+				kafka.send("card-swipes", e.key(), e.value());
 			}
 		}
 
