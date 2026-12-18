@@ -72,7 +72,7 @@ eds:
     # Mark the session cookie Secure. Turn on when EDS is served over HTTPS behind a proxy.
     secure-cookie: ${EDS_SECURE_COOKIE:false}
     # DEVELOPMENT ONLY: the login page lists the seeded admin and viewer with their passwords (while those still
-    # match) for one-click sign-in. `make backend` and docker compose turn it on. Never where others can reach EDS.
+    # match) for one-click sign-in. Off everywhere, the dev profile included. Never where others can reach EDS.
     dev-login: ${EDS_DEV_LOGIN:false}
   # Sign in with Heimdall (OpenID Connect), next to the password login: on when the client secret is set. Roles by
   # Heimdall account id (sub), comma-separated; accounts on neither list are refused. See docs/configuration.md.

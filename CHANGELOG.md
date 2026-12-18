@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0 — 2026-12-18
+
+### Changed
+- **kind dev runs the Spring profile `dev`** (`SPRING_PROFILES_ACTIVE=dev` in `deploy/overlays/dev/`), and **quick login
+  is off**: the sign-in page no longer lists logins with their passwords, in kind or locally. The new `dev` profile
+  (`application-dev.yml`, used by `make backend` and docker compose too) only sets the first logins `admin` /
+  `admin-dev-password` and `viewer` / `viewer-dev-password` for a new database. `EDS_DEV_LOGIN=true` still turns quick
+  login on for a local run.
+
 ## 3.2.0 — 2026-12-18
 
 ### Changed

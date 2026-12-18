@@ -6,7 +6,7 @@ resources:
   - namespace.yaml
   - ../../base
 # The first logins, created on EDS's first start when the database has none. These are the same dev-only
-# passwords as `make backend` and docker compose; dev login (below) shows them on the sign-in page.
+# passwords as the dev profile (`make backend`, docker compose); quick login is off, so the sign-in page doesn't show them.
 # A real environment would create this Secret by hand instead of keeping passwords in git.
 secretGenerator:
   - name: eds-logins
@@ -45,7 +45,8 @@ patches:
                   - {name: KAFKA_BOOTSTRAP_SERVERS, value: "kafka-kafka-bootstrap.infra-dev.svc:9092"}
                   - {name: ERS_URL, value: "http://ers.product-dev.svc.cluster.local:8098"}
                   - {name: EDS_DEV_GENERATOR, value: "true"}
-                  - {name: EDS_DEV_LOGIN, value: "true"}
+                  # Spring profile dev (application-dev.yml); quick login stays off (docs/security.md).
+                  - {name: SPRING_PROFILES_ACTIVE, value: dev}
                   # Sign in with Heimdall: the issuer browsers use (its port-forward) and its in-cluster address.
                   - {name: HEIMDALL_ISSUER, value: "http://localhost:8196"}
                   - {name: HEIMDALL_URL, value: "http://heimdall.infra-dev.svc.cluster.local:8096"}
