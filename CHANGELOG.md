@@ -9,6 +9,13 @@
   plus streams per topic that keep running with the page closed. EDS still seeds the test cards. The integration test
   keeps sending one event of each rejection kind, built by the same event builder, now in test code.
 
+### Changed
+- **kind dev runs the Spring profile `dev`** (`SPRING_PROFILES_ACTIVE=dev` in `deploy/overlays/dev/`), and **quick login
+  is off**: the sign-in page no longer lists logins with their passwords, in kind or locally. The new `dev` profile
+  (`application-dev.yml`, used by `make backend` and docker compose too) only sets the first logins `admin` /
+  `admin-dev-password` and `viewer` / `viewer-dev-password` for a new database. `EDS_DEV_LOGIN=true` still turns quick
+  login on for a local run.
+
 ### Upgrading
 - Drop `EDS_DEV_GENERATOR` from your environment (it is ignored now). In kind, Hawkeye's dev overlay turns on
   `HAWKEYE_GENERATOR`.

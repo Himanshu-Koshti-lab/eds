@@ -1,0 +1,7 @@
+# Development profile: SPRING_PROFILES_ACTIVE=dev (`make backend`, docker compose, the kind dev overlay).
+# Known passwords for the first admin and viewer, created only when those logins do not exist yet. Quick login stays
+# off: the sign-in page shows no accounts or passwords (EDS_DEV_LOGIN=true turns it on; never where others can reach EDS).
+eds:
+  auth:
+    admin-password: ${EDS_ADMIN_PASSWORD:admin-dev-password}
+    viewer-password: ${EDS_VIEWER_PASSWORD:viewer-dev-password}

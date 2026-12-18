@@ -18,8 +18,8 @@ kafka:
 DEV_MAVEN_OPTS ?= -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
 DEV_JVM_ARGS ?= -Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
 
-## Development logins, shown on the sign-in page for one-click sign-in (EDS_DEV_LOGIN). Created on first start.
-DEV_LOGINS ?= EDS_DEV_LOGIN=true EDS_ADMIN_PASSWORD=admin-dev-password EDS_VIEWER_PASSWORD=viewer-dev-password
+## Spring profile dev (application-dev.yml): first logins admin / admin-dev-password and viewer / viewer-dev-password,
+## created on first start. Quick login stays off.
 
 ## "Sign in with Heimdall" works locally too when kind has the client secret (make heimdall-secret) and Heimdall's
 ## port-forward (8196) runs; the same dev admin and viewer as in kind, by their Heimdall id.
@@ -28,7 +28,7 @@ HEIMDALL_ENV    = EDS_HEIMDALL_CLIENT_SECRET="$(HEIMDALL_SECRET)" \
                   EDS_HEIMDALL_ADMINS=d2e88d69-8c14-4b96-957a-c94d840352c0 EDS_HEIMDALL_VIEWERS=a0b7e4d5-2335-4c35-b15c-18c3fea6a62c
 
 backend:
-	source scripts/pgaas-db.sh && cd backend && $(HEIMDALL_ENV) MAVEN_OPTS="$(DEV_MAVEN_OPTS)" $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
+	source scripts/pgaas-db.sh && cd backend && $(HEIMDALL_ENV) MAVEN_OPTS="$(DEV_MAVEN_OPTS)" ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
 
 frontend:
 	cd frontend && npm install && npm run dev

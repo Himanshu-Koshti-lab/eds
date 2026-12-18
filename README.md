@@ -17,7 +17,7 @@ React UI.
 - **Layout as in Red Skull**: a toolbar with the page title and a consumer strip (topic · group, state, lag,
   processed) and Pause / Resume; the sidebar holds the views (collapse with « or Ctrl+B) and your
   avatar at the top right opens the profile menu (theme, change password, sign out); a status bar shows live polling, the last update and whether actions are on.
-- **Sign-in** with two roles, **admin** and **viewer** (read-only), and a one-click dev login: see
+- **Sign-in** with two roles, **admin** and **viewer** (read-only): see
   [docs/security.md](docs/security.md).
 
 Stack: Spring Boot 4.2 (Java 25, Spring Kafka, Spring Data JPA, Flyway, PostgreSQL) + React 19 / Vite 8 / TypeScript, the same
@@ -54,7 +54,7 @@ make backend     # API on :8097
 make frontend    # UI on http://localhost:5175
 ```
 
-Sign in with one of the dev logins on the sign-in page (`admin` / `admin-dev-password`, `viewer` /
+Sign in with the dev profile's logins (`admin` / `admin-dev-password`, `viewer` /
 `viewer-dev-password`). For events, start a stream in Hawkeye (**Producer → Generate Events**, preset *Card swipe
 (EDS)*, topic `card-swipes`) and watch the dashboard.
 

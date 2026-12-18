@@ -28,9 +28,10 @@ all and no `EDS_ADMIN_PASSWORD`, EDS does not start.
 ## Dev login
 
 `EDS_DEV_LOGIN=true` lists the configured admin and viewer, with their passwords, on the sign-in page for one-click
-sign-in, but only while each password still matches. `make backend` and docker compose turn it on with
-`admin` / `admin-dev-password` and `viewer` / `viewer-dev-password`. **Development only**: never turn it on where
-others can reach EDS.
+sign-in, but only while each password still matches. **It is off everywhere**: not the jar, the image, the `dev`
+profile (`make backend`, docker compose) or the kind dev overlay (which runs the `dev` profile). The `dev` profile only
+sets the first logins `admin` / `admin-dev-password` and `viewer` / `viewer-dev-password` for a new database.
+**Development only**: never turn dev login on where others can reach EDS.
 
 ## Sign in with Heimdall
 

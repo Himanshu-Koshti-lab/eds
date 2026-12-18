@@ -24,7 +24,8 @@ Environment variables (defaults in `backend/src/main/resources/application.yml`)
 | `HEIMDALL_ISSUER` | `http://localhost:8196` | Heimdall's address as browsers see it, and the `iss` of its tokens |
 | `HEIMDALL_URL` | the issuer | where EDS itself reaches Heimdall for tokens and keys (kind: `http://heimdall.infra-dev.svc.cluster.local:8096`) |
 | `EDS_HEIMDALL_ADMINS` / `EDS_HEIMDALL_VIEWERS` | empty | Heimdall account ids (`sub`), comma-separated, that sign in as admin / viewer. Other accounts are refused |
-| `EDS_DEV_LOGIN` | `false` | one-click logins on the sign-in page (`make backend` and docker compose set `true`); development only |
+| `EDS_DEV_LOGIN` | `false` | one-click logins on the sign-in page; off everywhere, the `dev` profile included; development only |
+| `SPRING_PROFILES_ACTIVE` | | `dev` (`make backend`, docker compose, kind dev): first logins `admin` / `admin-dev-password`, `viewer` / `viewer-dev-password` |
 
 `scripts/pgaas-db.sh` reads `EDS_NS` (default `product-dev`), `PGAAS_NS` (`infra-dev`) and `PGAAS_LOCAL_PORT`
 (`15432`, shared with the other apps' scripts).

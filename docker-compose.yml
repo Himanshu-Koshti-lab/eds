@@ -14,8 +14,8 @@ services:
       - SPRING_DATASOURCE_URL
       - SPRING_DATASOURCE_USERNAME
       - SPRING_DATASOURCE_PASSWORD
-      # Local development stack: one-click dev logins are on.
-      - EDS_DEV_LOGIN=true
+      # Local development stack: dev profile (quick login off).
+      - SPRING_PROFILES_ACTIVE=dev
       - EDS_ADMIN_PASSWORD=admin-dev-password
       - EDS_VIEWER_PASSWORD=viewer-dev-password
     # The image sizes the heap from this limit (MaxRAMPercentage=60 → ~300 MiB).
