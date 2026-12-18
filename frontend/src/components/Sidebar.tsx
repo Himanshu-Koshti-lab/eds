@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { Me } from '../api'
 
-export type View = 'dashboard' | 'swipes' | 'cards' | 'generator' | 'users' | 'account'
+export type View = 'dashboard' | 'swipes' | 'cards' | 'users' | 'account'
 
 export const TITLES: Record<View, string> = {
   dashboard: 'Dashboard',
   swipes: 'Swipes',
   cards: 'Cards',
-  generator: 'Test generator',
   users: 'Users',
   account: 'Account',
 }
@@ -21,7 +20,6 @@ const GROUPS: { label: string; items: { id: View; glyph: string; hint: string }[
       { id: 'cards', glyph: '▭', hint: 'Known cards: status, limit, swipe counts; block or activate' },
     ],
   },
-  { label: 'Development', items: [{ id: 'generator', glyph: '↥', hint: 'Write test swipe events to the topic' }] },
   { label: 'Admin', items: [{ id: 'users', glyph: '⚇', hint: 'Logins and roles' }] },
 ]
 
@@ -103,7 +101,6 @@ export default function Sidebar({ view, onView, me }: { view: View; onView: (v: 
                 >
                   <span className="nav-glyph">{n.glyph}</span>
                   <span className="nav-label">{TITLES[n.id]}</span>
-                  {n.id === 'generator' && <span className="tag accent nav-extra">dev</span>}
                 </button>
               ))}
             </nav>

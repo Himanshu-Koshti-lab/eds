@@ -94,13 +94,8 @@ eds:
     interval-ms: ${EDS_PUBLISH_INTERVAL_MS:500}
     # card-swipes.eds.dlt: records EDS could not process for a reason of its own (a database outage just waits).
     dlt-suffix: .eds.dlt
-  # Seed test cards into an empty database (the generator uses the same cards).
+  # Seed test cards into an empty database (Hawkeye's Generate Events → Card swipe preset uses the same cards).
   seed-cards: ${EDS_SEED_CARDS:true}
-  # Test generator (Generator screen): writes random swipe events, valid and invalid, to the topic.
-  # It writes real records, so it is off unless asked for: `make backend` and docker compose switch it on.
-  generator:
-    enabled: ${EDS_DEV_GENERATOR:false}
-    max-rate: 500
 
 logging:
   level:

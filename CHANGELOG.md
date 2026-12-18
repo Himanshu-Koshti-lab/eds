@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.3.0 — 2026-12-18
+
+### Removed
+- **The test generator moved to Hawkeye.** The *Test generator* screen, `/api/dev/generator/*` and `EDS_DEV_GENERATOR`
+  are gone. Test card swipes now come from Hawkeye's **Generate Events** (sidebar → Producer, preset *Card swipe (EDS)*,
+  topic `card-swipes`): the same 13 scenarios, the same test cards and the same record key (a hash of the card number),
+  plus streams per topic that keep running with the page closed. EDS still seeds the test cards. The integration test
+  keeps sending one event of each rejection kind, built by the same event builder, now in test code.
+
+### Upgrading
+- Drop `EDS_DEV_GENERATOR` from your environment (it is ignored now). In kind, Hawkeye's dev overlay turns on
+  `HAWKEYE_GENERATOR`.
+
 ## 3.2.0 — 2026-12-18
 
 ### Changed

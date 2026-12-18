@@ -14,7 +14,6 @@ Environment variables (defaults in `backend/src/main/resources/application.yml`)
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | none | the PostgreSQL database: in kind from the Secret `eds-db` (pgaas-agent), locally from `scripts/pgaas-db.sh` |
 | `EDS_DB_POOL_MAX` | `10` | connection pool size |
 | `EDS_SEED_CARDS` | `true` | seed the test cards into an empty database |
-| `EDS_DEV_GENERATOR` | `false` | the test generator (`make backend` and docker compose set `true`) |
 | `EDS_ADMIN_USERNAME` / `EDS_ADMIN_PASSWORD` | `admin` / empty | admin login created at start when missing; required when there are no logins |
 | `EDS_VIEWER_USERNAME` / `EDS_VIEWER_PASSWORD` | `viewer` / empty | optional viewer login, created the same way |
 | `EDS_SESSION_IDLE_MINUTES` | `60` | session ends after this long without requests |

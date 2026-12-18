@@ -28,12 +28,12 @@ HEIMDALL_ENV    = EDS_HEIMDALL_CLIENT_SECRET="$(HEIMDALL_SECRET)" \
                   EDS_HEIMDALL_ADMINS=d2e88d69-8c14-4b96-957a-c94d840352c0 EDS_HEIMDALL_VIEWERS=a0b7e4d5-2335-4c35-b15c-18c3fea6a62c
 
 backend:
-	source scripts/pgaas-db.sh && cd backend && $(HEIMDALL_ENV) MAVEN_OPTS="$(DEV_MAVEN_OPTS)" EDS_DEV_GENERATOR=true $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
+	source scripts/pgaas-db.sh && cd backend && $(HEIMDALL_ENV) MAVEN_OPTS="$(DEV_MAVEN_OPTS)" $(DEV_LOGINS) ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="$(DEV_JVM_ARGS)"
 
 frontend:
 	cd frontend && npm install && npm run dev
 
-## Single jar with the UI bundled in (generator and dev login off), on the PGaas database: open http://localhost:8097.
+## Single jar with the UI bundled in (dev login off), on the PGaas database: open http://localhost:8097.
 ## A database without logins needs EDS_ADMIN_PASSWORD (12+ characters) to create the admin login.
 build:
 	cd frontend && npm ci && npm run build

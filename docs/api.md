@@ -36,10 +36,6 @@ Data:
 | PATCH | `/api/cards/{id}` | `{status?, txnLimit?}` |
 | GET | `/api/consumer` | topic, group, state (RUNNING / PAUSED / STOPPED), lag per partition, processed since start |
 | POST | `/api/consumer/pause`, `/api/consumer/resume` | |
-| GET | `/api/dev/generator` | generator status |
-| POST | `/api/dev/generator/start` | `{rate, invalidPercent}` |
-| POST | `/api/dev/generator/stop` | |
-| POST | `/api/dev/generator/send?scenario=CARD_BLOCKED&count=1` | `VALID` or any rejection reason |
 | GET | `/actuator/health` | liveness / readiness |
 
 Example:

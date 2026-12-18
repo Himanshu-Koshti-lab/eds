@@ -5,8 +5,9 @@ import java.time.YearMonth;
 import java.util.List;
 
 /**
- * Made-up test cards (Luhn-valid numbers, not real accounts), seeded into an empty database and used by the
- * generator. A mix of states, so a run of the generator shows every kind of rejection.
+ * Made-up test cards (Luhn-valid numbers, not real accounts), seeded into an empty database. A mix of states, so test
+ * events show every kind of rejection. Hawkeye's Generate Events (Card swipe preset) has the same list: keep the two the
+ * same.
  */
 public final class TestCards {
 

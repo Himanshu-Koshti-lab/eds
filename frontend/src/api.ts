@@ -107,18 +107,6 @@ export interface PublishStatus {
   checkedAt: string | null
 }
 
-export interface GeneratorStatus {
-  enabled: boolean
-  running: boolean
-  maxRate: number
-  rate: number | null
-  invalidPercent: number | null
-  startedAt: string | null
-  sent: number
-  failed: number
-  lastError: string | null
-}
-
 export interface SwipeQuery {
   outcome?: Outcome | ''
   reason?: string
@@ -277,10 +265,4 @@ export const api = {
   pause: () => request<ConsumerStatus>('POST', '/api/consumer/pause'),
   resume: () => request<ConsumerStatus>('POST', '/api/consumer/resume'),
 
-  generator: () => get<GeneratorStatus>('/api/dev/generator'),
-  startGenerator: (rate: number, invalidPercent: number) =>
-    request<GeneratorStatus>('POST', '/api/dev/generator/start', { rate, invalidPercent }),
-  stopGenerator: () => request<GeneratorStatus>('POST', '/api/dev/generator/stop'),
-  send: (scenario: string, count: number) =>
-    request<GeneratorStatus>('POST', `/api/dev/generator/send?scenario=${scenario}&count=${count}`),
 }

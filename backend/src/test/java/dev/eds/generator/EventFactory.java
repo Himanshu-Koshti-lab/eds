@@ -12,8 +12,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-import org.springframework.stereotype.Component;
-
 import dev.eds.card.CardStatus;
 import dev.eds.card.Pan;
 import dev.eds.card.TestCards;
@@ -21,10 +19,10 @@ import dev.eds.card.TestCards.TestCard;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Builds test events from the seeded test cards. The scenario is what the generator aims for; EDS decides on its own
- * (block a card in the UI and its "valid" swipes are rejected).
+ * Test events from the seeded test cards, one per {@link Scenario}: the integration test sends one of each kind of
+ * rejection. Development event generation moved to Hawkeye (Generate Events → Card swipe preset), which builds the same
+ * events.
  */
-@Component
 public class EventFactory {
 
 	/** key, JSON value */
