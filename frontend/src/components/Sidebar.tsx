@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Me } from '../api'
-import { ThemeSwitch, ThemeToggle } from '../theme'
 
 export type View = 'dashboard' | 'swipes' | 'cards' | 'generator' | 'users' | 'account'
 
@@ -37,10 +36,10 @@ function initiallyCollapsed() {
 }
 
 /**
- * Left rail, as in Red Skull: brand, views, and the signed-in session pinned to the bottom. The consumer's state lives
+ * Left rail, as in Red Skull: brand and views (the signed-in user, theme and sign-out are in the profile menu at the top right). The consumer's state lives
  * in the header strip, said once. Collapses to icons with the « button, Ctrl+B (⌘B) or the [ key.
  */
-export default function Sidebar({ view, onView, me, onSignOut }: { view: View; onView: (v: View) => void; me: Me; onSignOut: () => void }) {
+export default function Sidebar({ view, onView, me }: { view: View; onView: (v: View) => void; me: Me; }) {
   const admin = me.role === 'admin'
   const [collapsed, setCollapsed] = useState(initiallyCollapsed)
   const toggle = () =>
@@ -112,27 +111,6 @@ export default function Sidebar({ view, onView, me, onSignOut }: { view: View; o
         ))}
       </div>
 
-      <div className="sb-session">
-        <div className="sb-user" title={collapsed ? `${me.username} (${me.role})` : undefined}>
-          <span className="avatar">{me.username.slice(0, 1).toUpperCase()}</span>
-          <div className="sb-user-main">
-            <div className="sb-user-name">
-              {me.username}
-              <span className={`tag role ${admin ? 'accent' : ''}`}>{me.role}</span>
-            </div>
-            <div className="sb-user-cap">{admin ? 'Full access & logins' : 'Read-only access'}</div>
-          </div>
-        </div>
-        {collapsed ? <ThemeToggle /> : <ThemeSwitch />}
-        <div className="sb-actions">
-          <button className={view === 'account' ? 'active' : ''} onClick={() => onView('account')}>
-            Password
-          </button>
-          <button className="sb-signout" onClick={onSignOut}>
-            Sign out
-          </button>
-        </div>
-      </div>
     </aside>
   )
 }

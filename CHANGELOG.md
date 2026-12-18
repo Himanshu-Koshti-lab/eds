@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.0 — 2026-12-18
+
+### Changed
+- **Profile menu at the top right.** Your avatar at the right end of the top bar opens a menu with who you are (name,
+  role, what it may do), the **Dark / Light** switch, **Change password** (**Account** for Heimdall users) and
+  **Sign out**. It closes on Escape or a click elsewhere. The sidebar no longer has the session block at its foot
+  (nor the collapsed rail's avatar, theme and sign-out icons): it is the views only.
+
 ## 3.1.0 — 2026-12-18
 
 ### Added
