@@ -57,7 +57,7 @@ export default function DashboardView({ openSwipes, notify, admin }: { openSwipe
 
         {summary.error && <div className="banner bad">{summary.error}</div>}
 
-        <section className="stats" style={{ padding: 0 }}>
+        <section className="stats">
           <Stat label="Swipes" value={s ? count(s.total) : '—'} sub={s ? `${count(s.lastMinute)} in the last minute` : ' '} tone="accent" />
           <Stat label="Approved" value={s ? count(s.approved) : '—'} sub={s ? approvedSub(s) : ' '} />
           <Stat label="Rejected" value={s ? count(s.rejected) : '—'} sub={s ? `${s.reasons.length} distinct reason${s.reasons.length === 1 ? '' : 's'}` : ' '} tone={s && s.rejected > 0 ? 'bad' : ''} />
